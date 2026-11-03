@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Download new COROS activities (via Intervals.icu) as original .fit files.
+"""Download new COROS activities (via Intervals.icu) as original .fit files, plus daily
+wellness numbers (sleep, resting HR, HRV, sleeping HR) into wellness.json.
 
 COROS -> Intervals.icu happens automatically once you connect COROS in
 Intervals.icu settings. This script pulls the ORIGINAL files from Intervals.icu
@@ -33,6 +34,9 @@ API = "https://intervals.icu/api/v1"
 DEFAULT_OUT = HERE / "COROS"
 STATE_FILE = HERE / "state.json"
 LOG_FILE = HERE / "sync.log"
+WELLNESS_FILE = HERE / "wellness.json"
+# Daily wellness values kept from Intervals.icu (steps are left out on purpose)
+WELLNESS_FIELDS = ("sleepSecs", "restingHR", "hrv", "avgSleepingHR")
 
 # Intervals.icu activity types -> names in the HealthFit style fit_map.py expects
 TYPE_NAMES = {
@@ -157,6 +161,38 @@ def main():
     if not args.dry_run:
         STATE_FILE.write_text(json.dumps(state, indent=1))
         log(f"done: {saved} file(s) saved to {args.out}")
+        sync_wellness(key, args.since)
+
+
+def sync_wellness(key, since=None):
+    """Save daily sleep, resting HR, HRV and sleeping HR (what COROS shares) to wellness.json.
+
+    Re-reads the last 14 days each time, since a night's numbers can arrive or change a day late.
+    A problem here is logged but doesn't fail the sync: the runs are already saved."""
+    days = json.loads(WELLNESS_FILE.read_text()) if WELLNESS_FILE.exists() else {}
+    if since:
+        oldest = since
+    elif days:
+        oldest = (date.fromisoformat(max(days)) - timedelta(days=14)).isoformat()
+    else:
+        oldest = (date.today() - timedelta(days=730)).isoformat()  # first time: whatever history there is
+    try:
+        rows = json.loads(request("/athlete/0/wellness", key, {"oldest": oldest, "newest": date.today().isoformat()}))
+    except (OSError, ValueError) as e:  # network errors, HTTP errors, timeouts, bad JSON
+        log(f"wellness: could not download ({getattr(e, 'code', None) or getattr(e, 'reason', e)})")
+        return
+    added = 0
+    for row in rows:
+        values = {f: row[f] for f in WELLNESS_FIELDS if row.get(f) not in (None, 0)}
+        if values:
+            added += row["id"] not in days
+            days[row["id"]] = values
+        else:
+            days.pop(row["id"], None)
+    tmp = WELLNESS_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(dict(sorted(days.items())), indent=1))
+    tmp.replace(WELLNESS_FILE)  # all at once, so the dashboard never reads half a file
+    log(f"wellness: {len(rows)} day(s) checked since {oldest}, {added} new")
 
 
 if __name__ == "__main__":

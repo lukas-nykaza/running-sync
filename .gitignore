@@ -6,6 +6,8 @@ garmin/
 *.zip
 shoes.json
 shoes.tmp
+wellness.json
+wellness.tmp
 icon.png
 
 # Secrets

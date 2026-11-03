@@ -48,6 +48,8 @@ TEMPLATE = HERE / "dashboard_template.html"
 EXPLORER_TEMPLATE = HERE / "explorer_template.html"
 HEATMAP_TEMPLATE = HERE / "heatmap_template.html"
 SHOES_TEMPLATE = HERE / "shoes_template.html"
+WELLNESS_TEMPLATE = HERE / "wellness_template.html"
+WELLNESS_FILE = HERE / "wellness.json"  # written by sync_fit.py
 ICON_FILE = HERE / "icon.png"  # optional: your own Home Screen icon (square PNG, 180×180 or larger)
 METERS_PER_MILE = 1609.344
 TAILNET = ipaddress.ip_network("100.64.0.0/10")  # the addresses Tailscale gives devices
@@ -215,6 +217,18 @@ def explorer_page():
 def shoes_page():
     data = json.dumps(shoes.summary(load_runs())).replace("</", "<\\/")
     return SHOES_TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", data)
+
+
+def wellness_page():
+    days = json.loads(WELLNESS_FILE.read_text(encoding="utf-8")) if WELLNESS_FILE.exists() else {}
+    if not days:
+        return message_page("Wellness", "No wellness data yet", (
+            "<p>Sleep, resting heart rate, HRV and sleeping heart rate show up here once your watch shares "
+            "them with Intervals.icu (for COROS, in Intervals.icu Settings, under the COROS connection).</p>"
+            "<p>The hourly sync downloads them. To get them now, run <code>python3 sync_fit.py</code>, "
+            "then reload this page.</p>"))
+    data = json.dumps({"days": [{"date": d, **v} for d, v in sorted(days.items())]})
+    return WELLNESS_TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", data.replace("</", "<\\/"))
 
 
 def shoe_picker(rel):
@@ -385,6 +399,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             page = heatmap_page()
         elif url.path == "/shoes":
             page = shoes_page()
+        elif url.path == "/wellness":
+            page = wellness_page()
         elif url.path == "/api/shoes":
             page = json.dumps(shoes.summary(load_runs()))
         elif url.path == "/run":
