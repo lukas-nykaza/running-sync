@@ -10,6 +10,7 @@ original `.fit` file and turns them into:
   and the new tiles each run discovered
 - **A heatmap** of every route you've run
 - **Shoe tracking**: assign a shoe to each run and watch its mileage add up
+- **Log a run by hand** (distance and time) when you didn't record it; it counts toward every total
 - **Wellness**: sleep, resting heart rate, HRV and sleeping heart rate each night, with HRV and
   resting heart rate shown against your own normal range (needs your watch to share wellness data
   with Intervals.icu)

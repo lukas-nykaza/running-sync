@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual Run</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7;
+  --surface: #fcfcfb;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #898781;
+  --border: rgba(11, 11, 11, 0.10);
+  --accent: #256abf;
+  --danger: #b42318;
+  --button-active: #0b0b0b;
+  --button-active-text: #fcfcfb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --border: rgba(255, 255, 255, 0.10);
+    --accent: #6da7ec;
+    --danger: #f97066;
+    --button-active: #f0efec;
+    --button-active-text: #1a1a19;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface: #1a1a19;
+  --ink: #f0efec;
+  --ink-2: #c3c2b7;
+  --border: rgba(255, 255, 255, 0.10);
+  --accent: #6da7ec;
+  --danger: #f97066;
+  --button-active: #f0efec;
+  --button-active-text: #1a1a19;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+.back { color: var(--accent); text-decoration: none; font-size: 14px; font-weight: 500; }
+.back:hover { text-decoration: underline; }
+h1 { font-size: 28px; font-weight: 650; margin: 8px 0 2px; overflow-wrap: anywhere; }
+.when { color: var(--ink-2); margin: 0; }
+.tag { display: inline-block; font-size: 12px; color: var(--ink-2); border: 1px solid var(--border);
+       border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0 4px; }
+.tile, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.tile { padding: 14px 16px; }
+.tile .label { color: var(--ink-2); font-size: 13px; }
+.tile .value { font-size: 28px; font-weight: 600; margin-top: 2px; }
+.tile .value small { font-size: 15px; font-weight: 500; color: var(--ink-2); margin-left: 3px; }
+.note { color: var(--muted); font-size: 13px; margin: 16px 0 0; }
+.card { padding: 16px; margin-top: 20px; }
+h2 { font-size: 18px; font-weight: 650; margin: 0 0 10px; }
+form.run { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
+input {
+  font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 8px; min-width: 0;
+  border: 1px solid var(--border); background: var(--page); color: var(--ink);
+}
+.buttons { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button {
+  font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+}
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--button-active); color: var(--button-active-text); border-color: var(--button-active); }
+button.danger { color: var(--danger); margin-left: auto; }
+.message { min-height: 20px; color: var(--danger); font-size: 14px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/" onclick="if (history.length > 1 && document.referrer.startsWith(location.origin)) { history.back(); return false; }">← Dashboard</a>
+  <h1 id="name"></h1>
+  <p class="when" id="when"></p>
+  <div class="tiles" id="tiles"></div>
+  <!--SHOE-->
+  <p class="note">Logged by hand, so there's no map, splits or heart rate. It counts toward all your totals.</p>
+
+  <div class="card">
+    <h2>Edit this run</h2>
+    <form class="run" id="edit">
+      <label>Date <input id="date" type="date" required></label>
+      <label>Start time <input id="time" type="time" required></label>
+      <label>Distance (mi) <input id="miles" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>
+      <label>Time <input id="duration" placeholder="45:30 or 1:05:00" required autocomplete="off"></label>
+      <label style="grid-column: 1 / -1">Name <input id="runName" maxlength="80" placeholder="Manual run" autocomplete="off"></label>
+      <div class="buttons">
+        <button class="primary" type="submit">Save</button>
+        <button class="danger" type="button" id="delete">Delete run</button>
+      </div>
+    </form>
+    <p class="message" id="message" role="status"></p>
+  </div>
+</main>
+
+<script>
+const RUN = /*DATA*/null;
+const fmtTime = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = Math.round(s % 60);
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`; };
+const fmtPace = (s, mi) => { const p = Math.round(s / mi); return `${Math.floor(p / 60)}:${String(p % 60).padStart(2, "0")}`; };
+// "45:30" -> 2730 seconds, "1:05:00" -> 3900, "45" -> 2700 (minutes); null if it can't be read
+const parseDuration = text => {
+  const parts = text.trim().split(":");
+  if (!parts.every(p => /^\d+(\.\d+)?$/.test(p)) || parts.length > 3) return null;
+  const n = parts.map(Number);
+  const s = n.length === 1 ? n[0] * 60 : n.length === 2 ? n[0] * 60 + n[1] : n[0] * 3600 + n[1] * 60 + n[2];
+  return s > 0 ? s : null;
+};
+const html = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n; };
+
+const day = new Date(RUN.date + "T" + RUN.time);
+document.title = RUN.name;
+document.getElementById("name").append(RUN.name, html("span", { className: "tag", textContent: "Manual" }));
+document.getElementById("when").textContent = day.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) +
+  " · " + day.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const tile = (label, value, unit) => html("div", { className: "tile" }, html("div", { className: "label", textContent: label }),
+  html("div", { className: "value", textContent: value }, ...(unit ? [html("small", { textContent: unit })] : [])));
+document.getElementById("tiles").append(
+  tile("Distance", RUN.miles.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), "mi"),
+  tile("Time", fmtTime(RUN.seconds)),
+  tile("Pace", fmtPace(RUN.seconds, RUN.miles), "/mi"));
+
+const $ = id => document.getElementById(id);
+$("date").value = RUN.date; $("time").value = RUN.time; $("miles").value = RUN.miles;
+$("duration").value = fmtTime(RUN.seconds); $("runName").value = RUN.name;
+
+async function send(change) {
+  const res = await fetch("/api/manual-runs", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ file: RUN.file, ...change }) });
+  const out = await res.json().catch(() => ({ error: "Couldn't save. Is the dashboard running?" }));
+  if (!res.ok) throw new Error(out.error || "Couldn't save");
+  return out;
+}
+$("edit").addEventListener("submit", e => {
+  e.preventDefault();
+  const seconds = parseDuration($("duration").value);
+  if (!seconds) { $("message").textContent = "Enter the time like 45:30 or 1:05:00."; return; }
+  send({ action: "edit", date: $("date").value, time: $("time").value, miles: $("miles").value, seconds, name: $("runName").value })
+    .then(() => location.reload()).catch(err => { $("message").textContent = err.message; });
+});
+$("delete").addEventListener("click", () => {
+  if (!confirm(`Delete "${RUN.name}"? Its miles come off your totals.`)) return;
+  send({ action: "remove" }).then(() => location.replace("/#runs")).catch(err => { $("message").textContent = err.message; });
+});
+</script>
+</body>
+</html>

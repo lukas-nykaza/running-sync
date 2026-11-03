@@ -39,6 +39,7 @@ from pathlib import Path
 from explorer import ZOOMS, explorer_data, files_in_tile, new_tiles
 from fit_map import build_activity, read_fit, render_page
 from heatmap import heat_data
+import manual_runs
 import shoes
 
 HERE = Path(__file__).resolve().parent
@@ -49,6 +50,7 @@ EXPLORER_TEMPLATE = HERE / "explorer_template.html"
 HEATMAP_TEMPLATE = HERE / "heatmap_template.html"
 SHOES_TEMPLATE = HERE / "shoes_template.html"
 WELLNESS_TEMPLATE = HERE / "wellness_template.html"
+MANUAL_TEMPLATE = HERE / "manual_run_template.html"
 WELLNESS_FILE = HERE / "wellness.json"  # written by sync_fit.py
 ICON_FILE = HERE / "icon.png"  # optional: your own Home Screen icon (square PNG, 180×180 or larger)
 METERS_PER_MILE = 1609.344
@@ -118,7 +120,14 @@ def load_runs():
                 "miles": round(entry["meters"] / METERS_PER_MILE, 3), "seconds": round(entry["seconds"]),
             })
     CACHE_FILE.write_text(json.dumps(fresh))
+    for r in manual_runs.runs():  # logged by hand; never merged with a recorded run at the same time
+        runs[r["date"] + r["time"].replace(":", "") + "00~" + r["file"]] = r
     return [runs[k] for k in sorted(runs)]
+
+
+def gps_runs():
+    """The runs with a .fit file to read routes from (not the ones logged by hand)."""
+    return [r for r in load_runs() if not r.get("manual")]
 
 
 def tailscale_ip():
@@ -204,7 +213,7 @@ NO_GPS = ("<p>The explorer map and heatmap need runs with GPS. Treadmill runs an
 
 
 def explorer_page():
-    runs = load_runs()
+    runs = gps_runs()
     if not runs:
         return welcome_page()
     result = explorer_data([HERE / r["file"] for r in runs])
@@ -268,7 +277,7 @@ def shoe_picker(rel):
 
 
 def heatmap_page():
-    runs = load_runs()
+    runs = gps_runs()
     if not runs:
         return welcome_page()
     routes = heat_data(runs)
@@ -314,6 +323,15 @@ BACK_STYLE = """<style>
 """
 
 
+def manual_page(rel):
+    """The page for a run logged by hand: its numbers, a shoe menu, and editing; None if unknown."""
+    run = manual_runs.get(rel)
+    if not run:
+        return None
+    page = MANUAL_TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", json.dumps(run).replace("</", "<\\/"))
+    return page.replace("<!--SHOE-->", shoe_picker(rel), 1)
+
+
 def map_page(rel):
     """fit_map.py's page for one run, or None if rel isn't one of the run files."""
     path = (HERE / rel).resolve()
@@ -322,7 +340,7 @@ def map_page(rel):
     try:
         page = render_page(build_activity(path))
         # which of this run's explorer tiles no earlier run had reached (drawn purple on its map)
-        history = json.dumps({"newTiles": new_tiles(rel, load_runs())}).replace("</", "<\\/")
+        history = json.dumps({"newTiles": new_tiles(rel, gps_runs())}).replace("</", "<\\/")
         page = page.replace("</head>", f"<script>window.RUN_HISTORY = {history};</script>\n</head>", 1)
         page = page.replace("</head>", BACK_STYLE + "</head>", 1).replace("<aside>", "<aside>\n  " + BACK_LINK, 1)
         return page.replace("</header>", "</header>\n" + shoe_picker(rel), 1)
@@ -404,7 +422,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif url.path == "/api/shoes":
             page = json.dumps(shoes.summary(load_runs()))
         elif url.path == "/run":
-            page = map_page(urllib.parse.parse_qs(url.query).get("f", [""])[0])
+            rel = urllib.parse.parse_qs(url.query).get("f", [""])[0]
+            page = manual_page(rel) if rel.startswith(manual_runs.PREFIX) else map_page(rel)
         elif url.path == "/tile":
             page = tile_runs(urllib.parse.parse_qs(url.query))
         elif url.path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):
@@ -432,7 +451,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        """Shoe changes. Only from this dashboard's own pages: other websites open in the same
+        """Shoe changes and manual runs. Only from this dashboard's own pages: other websites open in the same
         browser can't send JSON here (the browser would need permission, which this never grants)."""
         def reply(status, payload):
             body = json.dumps(payload).encode("utf-8")
@@ -443,7 +462,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(body)
 
         origin = self.headers.get("Origin")
-        if (not self.authorized() or urllib.parse.urlsplit(self.path).path != "/api/shoes"
+        path = urllib.parse.urlsplit(self.path).path
+        if (not self.authorized() or path not in ("/api/shoes", "/api/manual-runs")
                 or self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json"
                 or (origin and urllib.parse.urlsplit(origin).netloc != self.headers.get("Host"))):
             reply(403, {"error": "Not allowed"})
@@ -457,8 +477,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except ValueError:
             reply(400, {"error": "Bad request"})
             return
+        if not isinstance(request, dict):
+            reply(400, {"error": "Bad request"})
+            return
+        if path == "/api/manual-runs":
+            file, error = manual_runs.change(request)
+            reply(400, {"error": error}) if error else reply(200, {"file": file})
+            return
         runs = load_runs()
-        error = shoes.change(request, runs) if isinstance(request, dict) else "Bad request"
+        error = shoes.change(request, runs)
         if error:
             reply(400, {"error": error})
         else:

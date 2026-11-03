@@ -129,10 +129,25 @@ footer { color: var(--text-muted); font-size: 13px; margin-top: 32px; }
 .runs-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .runs-bar .count { color: var(--text-secondary); font-size: 14px; }
 .runs-bar label { color: var(--text-secondary); font-size: 14px; }
+.runs-bar > span:last-child { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
 select, input[type="date"] {
   font: inherit; font-size: 14px; padding: 5px 10px; border-radius: 8px; margin-left: 6px;
   border: 1px solid var(--border); background: var(--surface); color: var(--text-primary);
 }
+.log-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px;
+  padding: 12px; margin: 0 0 12px; border: 1px solid var(--border); border-radius: 12px; }
+.log-form[hidden] { display: none; }
+.log-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+.log-form input {
+  font: inherit; font-size: 16px; padding: 7px 10px; border-radius: 8px; min-width: 0;
+  border: 1px solid var(--border); background: var(--page); color: var(--text-primary);
+}
+.log-form .wide { grid-column: 1 / -1; }
+.log-form .buttons { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.log-form .primary { background: var(--button-active); color: var(--button-active-text); border-color: var(--button-active); }
+.log-form .message { color: #d0461f; font-size: 14px; }
+.runs .tag { font-size: 11px; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 999px;
+  padding: 0 6px; margin-left: 6px; vertical-align: 1px; }
 .pager { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: center; margin-top: 14px; }
 .pager button { min-width: 38px; padding: 6px 10px; }
 .pager button[aria-current="page"] {
@@ -213,8 +228,21 @@ select, input[type="date"] {
     <div class="card">
       <div class="runs-bar">
         <span class="count" id="run-count" aria-live="polite"></span>
-        <label>Jump to <select id="jump"></select></label>
+        <span><button type="button" id="log-open" aria-expanded="false">+ Log a run</button>
+          <label>Jump to <select id="jump"></select></label></span>
       </div>
+      <form class="log-form" id="log-form" hidden>
+        <label>Date <input id="log-date" type="date" required></label>
+        <label>Start time <input id="log-time" type="time" required></label>
+        <label>Distance (mi) <input id="log-miles" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="5.0" required></label>
+        <label>Time <input id="log-duration" placeholder="45:30 or 1:05:00" required autocomplete="off"></label>
+        <label class="wide">Name (optional) <input id="log-name" maxlength="80" placeholder="Manual run" autocomplete="off"></label>
+        <div class="buttons">
+          <button class="primary" type="submit">Add run</button>
+          <button type="button" id="log-cancel">Cancel</button>
+          <span class="message" id="log-message" role="status"></span>
+        </div>
+      </form>
       <table class="runs">
         <thead><tr>
           <th>Date</th><th>Run</th><th>Distance</th><th class="hide-narrow">Time</th><th>Pace</th><th class="hide-narrow">Shoe</th>
@@ -542,7 +570,8 @@ function renderRuns(scroll, keepJump) {
                              title: `${weekday} ${fmtDate(r.day)}, ${clock}` });
     return html("tr", {},
       html("td", {}, html("span", { className: "hide-narrow", textContent: `${weekday}, ` }), fmtDate(r.day)),
-      html("td", {}, link, html("span", { className: "muted hide-narrow", textContent: ` · ${clock}` })),
+      html("td", {}, link, ...(r.manual ? [html("span", { className: "tag", textContent: "Manual" })] : []),
+        html("span", { className: "muted hide-narrow", textContent: ` · ${clock}` })),
       html("td", { textContent: `${fmtMiles(r.miles)} mi` }),
       html("td", { className: "hide-narrow", textContent: fmtTime(r.seconds) }),
       html("td", { textContent: fmtPace(r.seconds, r.miles) }),
@@ -601,8 +630,48 @@ jump.addEventListener("change", () => {
 });
 
 // ---------- start ----------
+const MANUAL = RUNS.filter(r => r.manual).length;
 document.getElementById("footer").textContent =
-  `${plural(RUNS.length, "run")} from COROS/, HealthFit/ and garmin/. Reload the page to pick up newly synced runs.`;
+  `${plural(RUNS.length - MANUAL, "run")} from COROS/, HealthFit/ and garmin/` +
+  (MANUAL ? `, plus ${plural(MANUAL, "run")} logged by hand` : "") + ". Reload the page to pick up newly synced runs.";
+
+// ---------- log a run by hand ----------
+// "45:30" -> 2730 seconds, "1:05:00" -> 3900, "45" -> 2700 (minutes); null if it can't be read
+const parseDuration = text => {
+  const parts = text.trim().split(":");
+  if (!parts.every(p => /^\d+(\.\d+)?$/.test(p)) || parts.length > 3) return null;
+  const n = parts.map(Number);
+  const s = n.length === 1 ? n[0] * 60 : n.length === 2 ? n[0] * 60 + n[1] : n[0] * 3600 + n[1] * 60 + n[2];
+  return s > 0 ? s : null;
+};
+const logForm = document.getElementById("log-form"), logOpen = document.getElementById("log-open");
+const logField = id => document.getElementById("log-" + id);
+const toggleLog = open => {
+  logForm.hidden = !open;
+  logOpen.setAttribute("aria-expanded", open);
+  if (!open) return;
+  const now = new Date();
+  logField("date").value = iso(now);
+  logField("time").value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  logField("message").textContent = "";
+  logField("miles").focus();
+};
+logOpen.addEventListener("click", () => toggleLog(logForm.hidden));
+logField("cancel").addEventListener("click", () => toggleLog(false));
+logForm.addEventListener("submit", async e => {
+  e.preventDefault();
+  const seconds = parseDuration(logField("duration").value);
+  if (!seconds) { logField("message").textContent = "Enter the time like 45:30 or 1:05:00."; return; }
+  try {
+    const res = await fetch("/api/manual-runs", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "add", date: logField("date").value, time: logField("time").value,
+                             miles: logField("miles").value, seconds, name: logField("name").value }) });
+    const out = await res.json().catch(() => ({ error: "Couldn't save. Is the dashboard running?" }));
+    if (!res.ok) throw new Error(out.error || "Couldn't save");
+    location.hash = "#runs";
+    location.reload();
+  } catch (err) { logField("message").textContent = err.message; }
+});
 if (DATA.phone) document.getElementById("footer").append(html("br"), `On your phone (with Tailscale on): ${DATA.phone}`);
 SECTIONS.forEach(renderSection);
 renderRuns(false);
