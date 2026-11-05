@@ -378,44 +378,16 @@ PAGE = r"""<!doctype html>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <style>
   :root {
-    color-scheme: light;
-    --page: #f9f9f7;
-    --surface: #fcfcfb;
-    --ink: #0b0b0b;
-    --ink-2: #52514e;
-    --muted: #898781;
-    --grid: #e1e0d9;
-    --border: rgba(11, 11, 11, 0.10);
-    --hover: rgba(11, 11, 11, 0.04);
-    --selected: rgba(42, 120, 214, 0.12);
-    --accent: #2a78d6;
-    --explore: #eb6834;
-    --visited: #2a78d6;
-    --new-tile: #6250d6;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      color-scheme: dark;
-      --page: #0d0d0d;
-      --surface: #1a1a19;
-      --ink: #ffffff;
-      --ink-2: #c3c2b7;
-      --muted: #898781;
-      --grid: #2c2c2a;
-      --border: rgba(255, 255, 255, 0.10);
-      --hover: rgba(255, 255, 255, 0.05);
-      --selected: rgba(57, 135, 229, 0.20);
-      --accent: #3987e5;
-      --explore: #d95926;
-      --visited: #3987e5;
-      --new-tile: #9085e9;
-    }
-  }
-  :root[data-theme="dark"] {
-    color-scheme: dark;
-    --page: #0d0d0d; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #898781;
-    --grid: #2c2c2a; --border: rgba(255, 255, 255, 0.10); --hover: rgba(255, 255, 255, 0.05);
-    --selected: rgba(57, 135, 229, 0.20); --accent: #3987e5; --explore: #d95926; --visited: #3987e5; --new-tile: #9085e9;
+    --page: var(--ground);
+    --ink-2: var(--ink-muted);
+    --muted: var(--ink-muted);
+    --grid: var(--line);
+    --border: var(--line);
+    --hover: var(--surface-2);
+    --selected: color-mix(in srgb, var(--accent-4) 20%, transparent);
+    --accent: var(--accent-4);
+    --visited: var(--accent-4);
+    --new-tile: var(--accent-2);
   }
 
   * { box-sizing: border-box; }
@@ -425,7 +397,7 @@ PAGE = r"""<!doctype html>
     grid-template-columns: 380px 1fr;
     background: var(--page);
     color: var(--ink);
-    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    font: 14px/1.45 var(--text);
   }
   aside {
     overflow-y: auto;
@@ -436,11 +408,10 @@ PAGE = r"""<!doctype html>
   #map { height: 100%; min-height: 320px; background: var(--page); }
 
   header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-  .eyebrow { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-  h1 { font-size: 20px; line-height: 1.25; margin: 2px 0 2px; font-weight: 650; }
+  .eyebrow { font-size: 12px; }
+  h1 { font-size: 28px; line-height: 1.15; margin: 4px 0 4px; }
   .when { color: var(--ink-2); font-size: 13px; }
-  h2 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase;
-       letter-spacing: 0.06em; margin: 0; }
+  h2 { font-family: var(--display); font-style: italic; font-size: 20px; font-weight: 600; margin: 0; }
   section { margin-top: 24px; }
   .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   #lapModes { margin-bottom: 10px; }
@@ -448,9 +419,9 @@ PAGE = r"""<!doctype html>
 
   .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border);
            border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-top: 18px; }
-  .tile { background: var(--surface); padding: 10px 12px; min-width: 0; }
-  .tile .value { font-size: 18px; font-weight: 600; white-space: nowrap; }
-  .tile .value small { font-size: 12px; font-weight: 500; color: var(--ink-2); margin-left: 2px; }
+  .tile { background: var(--surface); padding: 10px 12px; min-width: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .tile .value { font-size: 21px; margin-top: 0; white-space: nowrap; }
+  .tile .value small { font-size: 12px; margin-left: 2px; }
   .tile .label { font-size: 12px; color: var(--muted); }
   .extra { color: var(--ink-2); font-size: 13px; margin-top: 10px; }
 
@@ -461,8 +432,7 @@ PAGE = r"""<!doctype html>
   #metrics { display: flex; width: 100%; }
   #metrics button { flex: 1 1 auto; padding: 4px 6px; }
   .seg button:hover { color: var(--ink); }
-  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600;
-                                     box-shadow: 0 0 0 1px var(--border); }
+  .seg button[aria-pressed="true"] { background: var(--accent-1); color: var(--on-accent); font-weight: 600; }
 
   .legend { margin-top: 14px; }
   .legend .bar { display: flex; gap: 2px; height: 10px; }
@@ -509,19 +479,11 @@ PAGE = r"""<!doctype html>
 
   .dist-marker span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
     background: var(--surface); color: var(--ink); border: 1px solid var(--border);
-    font: 600 10px/1 system-ui, -apple-system, "Segoe UI", sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
-
-  .leaflet-container { font: inherit; }
-  .leaflet-bar a, .leaflet-control-layers { background: var(--surface); color: var(--ink); border-color: var(--border); }
-  .leaflet-bar a:hover { background: var(--page); }
-  .leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 80%, transparent) !important; color: var(--ink-2); }
-  .leaflet-control-attribution a { color: var(--ink-2); }
-  .leaflet-control-scale-line { background: color-mix(in srgb, var(--surface) 80%, transparent);
-                                color: var(--ink); border-color: var(--ink-2); }
-  .leaflet-control-layers-list { color: var(--ink); }
+    font: 600 10px/1 var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 
   .chart-hint { color: var(--muted); font-size: 12px; }
-  .chart { margin-bottom: 10px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  #map { border: 0; border-radius: 0; background: var(--page); }
+  .chart { height: auto; margin-bottom: 10px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
   .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
   .chart-head .name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
   .chart-head .name i { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
@@ -642,8 +604,8 @@ let metric = METRICS.find(m => m.id === store.get('metric')) || METRICS[0];
 // so a high heart rate or a climb shows red.
 const RAMP = ['#a50026', '#d73027', '#f46d43', '#fdae61', '#fee08b', '#d9ef8b', '#a6d96a', '#66bd63', '#1a9850', '#006837'];
 const RED_HIGH = new Set(['hr', 'alt']);
-const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-const isDark = () => darkQuery.matches;
+// Streets and Satellite stay bright, so tile shading follows the background, not the page
+const darkBase = () => baseName === 'Map';
 const ramp = () => (RED_HIGH.has(metric.id) ? [...RAMP].reverse() : RAMP);
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -656,7 +618,7 @@ function bucketOf(v) {
 // ---- map
 const map = L.map('map', { preferCanvas: true, zoomSnap: 0.25 });
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
-const canvasUrl = part => `${ESRI}/Canvas/World_${isDark() ? 'Dark' : 'Light'}_Gray_${part}/MapServer/tile/{z}/{y}/{x}`;
+const canvasUrl = part => `${ESRI}/Canvas/World_Dark_Gray_${part}/MapServer/tile/{z}/{y}/{x}`;
 const canvasBase = L.tileLayer(canvasUrl('Base'), { maxZoom: 19, maxNativeZoom: 16,
   attribution: 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors' });
 const canvasLabels = L.tileLayer(canvasUrl('Reference'), { maxZoom: 19, maxNativeZoom: 16 });
@@ -735,7 +697,7 @@ function drawExplorerTile(ctx, { x, y, z }, px, dpr) {
   const x0 = x * scale, y0 = y * scale;
   const dev = v => Math.round(v * dpr);  // snap to device pixels so neighbouring fills don't seam
 
-  // Every tile the run visited is blue; tiles no earlier run had reached are purple. Each visited
+  // Every tile the run visited is blue; tiles no earlier run had reached are mustard. Each visited
   // tile gets its own edge so neighbouring tiles never read as one bigger shape.
   const fresh = newTileKeys(explorerZoom), n = 2 ** explorerZoom;
   const visible = E.tiles.filter(([tx, ty]) => !(tx + 1 <= x0 || ty + 1 <= y0 || tx >= x0 + scale || ty >= y0 + scale));
@@ -747,7 +709,7 @@ function drawExplorerTile(ctx, { x, y, z }, px, dpr) {
     const color = css(isNew ? '--new-tile' : '--visited');
     const cells = visible.filter(([tx, ty]) => fresh.has(tx * n + ty) === isNew);
     ctx.fillStyle = color;
-    ctx.globalAlpha = (sat ? 0.45 : isDark() ? 0.34 : 0.28) + (isNew ? 0.16 : 0);
+    ctx.globalAlpha = (sat ? 0.45 : darkBase() ? 0.34 : 0.28) + (isNew ? 0.16 : 0);
     for (const [tx, ty] of cells) ctx.fillRect(...box(tx, ty));
     if (s >= 12) {  // an inset edge on every visited tile
       const w = Math.max(1, Math.round(1.5 * dpr));
@@ -765,7 +727,7 @@ function drawExplorerTile(ctx, { x, y, z }, px, dpr) {
   if (s >= 8) {  // grid lines; boundaries on a map-tile edge are drawn half by each neighbour
     const w = Math.max(1, Math.round(dpr)), off = w % 2 ? 0.5 : 0, end = px * dpr;
     ctx.lineWidth = w;
-    ctx.strokeStyle = sat ? 'rgba(255, 255, 255, 0.55)' : isDark() ? 'rgba(255, 255, 255, 0.24)' : 'rgba(11, 11, 11, 0.24)';
+    ctx.strokeStyle = sat ? 'rgba(255, 255, 255, 0.55)' : darkBase() ? 'rgba(255, 255, 255, 0.24)' : 'rgba(11, 11, 11, 0.24)';
     ctx.beginPath();
     for (let i = Math.ceil(x0); i <= x0 + scale; i++) { const p = dev((i - x0) * s) + off; ctx.moveTo(p, 0); ctx.lineTo(p, end); }
     for (let i = Math.ceil(y0); i <= y0 + scale; i++) { const p = dev((i - y0) * s) + off; ctx.moveTo(0, p); ctx.lineTo(end, p); }
@@ -890,7 +852,7 @@ map.on('mousemove', e => { pendingEvent = e; if (!frame) frame = requestAnimatio
 map.on('mouseout movestart zoomstart', hideHover);
 
 // ---- charts: pace, heart rate and elevation along the run's distance
-const CHART_COLORS = { pace: '#2a78d6', hr: '#e34948', alt: '#1baf7a' };
+const CHART_COLORS = { pace: 'var(--accent-1)', hr: 'var(--accent-2)', alt: 'var(--accent-3)' };
 const chartDist = (() => { let last = 0; return P.d.map(v => (last = v ?? last)); })();  // meters, gaps carried over
 // speed over a rolling window: distance covered / moving time, so GPS jitter and pauses don't spike it
 function rollingSpeed(seconds) {
@@ -1225,14 +1187,6 @@ function renderAll() {
   renderCharts();
 }
 
-darkQuery.addEventListener('change', () => {
-  canvasBase.setUrl(canvasUrl('Base'));
-  canvasLabels.setUrl(canvasUrl('Reference'));
-  renderLegend();
-  renderRoute();
-  explorerLayer.redraw();
-});
-
 renderHeader();
 renderAll();
 fitAll();
@@ -1240,6 +1194,18 @@ fitAll();
 </body>
 </html>
 """
+
+
+THEME_FILE = Path(__file__).resolve().with_name("trailhead.css")
+FONTS = """<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+"""
+
+
+def standalone(page):
+    """The run page on its own, without the dashboard to link the shared styles."""
+    return page.replace("<head>", f"<head>\n{FONTS}<style>{THEME_FILE.read_text(encoding='utf-8')}</style>", 1)
 
 
 def render_page(activity):
@@ -1370,7 +1336,7 @@ def main():
     print(f"{activity['title']} · {activity['when']}: {len(activity['points']['t'])} GPS points, "
           f"{s['distance'] / 1000:.2f} km, {len(activity['laps'])} lap{'' if len(activity['laps']) == 1 else 's'}")
 
-    page = render_page(activity)
+    page = standalone(render_page(activity))
     if args.output:
         Path(args.output).write_text(page, encoding="utf-8")
         print(f"Wrote {args.output}")

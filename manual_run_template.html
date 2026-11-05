@@ -5,83 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Manual Run</title>
 <style>
-:root {
-  color-scheme: light;
-  --page: #f9f9f7;
-  --surface: #fcfcfb;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --muted: #898781;
-  --border: rgba(11, 11, 11, 0.10);
-  --accent: #256abf;
-  --danger: #b42318;
-  --button-active: #0b0b0b;
-  --button-active-text: #fcfcfb;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --page: #0d0d0d;
-    --surface: #1a1a19;
-    --ink: #f0efec;
-    --ink-2: #c3c2b7;
-    --border: rgba(255, 255, 255, 0.10);
-    --accent: #6da7ec;
-    --danger: #f97066;
-    --button-active: #f0efec;
-    --button-active-text: #1a1a19;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #0d0d0d;
-  --surface: #1a1a19;
-  --ink: #f0efec;
-  --ink-2: #c3c2b7;
-  --border: rgba(255, 255, 255, 0.10);
-  --accent: #6da7ec;
-  --danger: #f97066;
-  --button-active: #f0efec;
-  --button-active-text: #1a1a19;
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
-.back { color: var(--accent); text-decoration: none; font-size: 14px; font-weight: 500; }
-.back:hover { text-decoration: underline; }
-h1 { font-size: 28px; font-weight: 650; margin: 8px 0 2px; overflow-wrap: anywhere; }
-.when { color: var(--ink-2); margin: 0; }
-.tag { display: inline-block; font-size: 12px; color: var(--ink-2); border: 1px solid var(--border);
-       border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0 4px; }
-.tile, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
-.tile { padding: 14px 16px; }
-.tile .label { color: var(--ink-2); font-size: 13px; }
-.tile .value { font-size: 28px; font-weight: 600; margin-top: 2px; }
-.tile .value small { font-size: 15px; font-weight: 500; color: var(--ink-2); margin-left: 3px; }
-.note { color: var(--muted); font-size: 13px; margin: 16px 0 0; }
-.card { padding: 16px; margin-top: 20px; }
-h2 { font-size: 18px; font-weight: 650; margin: 0 0 10px; }
+main { max-width: 760px; }
+h1 { overflow-wrap: anywhere; margin-top: 18px; }
+.when { color: var(--ink-muted); margin: 0; }
+.tag { display: inline-block; font-family: var(--text); font-style: normal; font-weight: 500; font-size: 12px; color: var(--ink-muted);
+  border: 1px solid var(--line); border-radius: var(--radius-pill); padding: 1px 8px; margin-left: 6px; vertical-align: 8px; }
+.tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 20px 0 4px; }
+.note { color: var(--ink-muted); font-size: 13px; margin: var(--space-4) 0 0; }
+.card { margin-top: 20px; }
+.card h2 { font-family: var(--display); font-style: italic; font-weight: 600; font-size: 24px; margin: 0 0 var(--space-3); }
 form.run { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
-input {
-  font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 8px; min-width: 0;
-  border: 1px solid var(--border); background: var(--page); color: var(--ink);
-}
-.buttons { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-button {
-  font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--border); background: var(--surface); color: var(--ink);
-}
-button:hover { border-color: var(--muted); }
-button.primary { background: var(--button-active); color: var(--button-active-text); border-color: var(--button-active); }
-button.danger { color: var(--danger); margin-left: auto; }
-.message { min-height: 20px; color: var(--danger); font-size: 14px; margin: 8px 0 0; }
+label { display: flex; flex-direction: column; gap: var(--space-1); font-size: 13px; color: var(--ink-muted); }
+input { font-size: 16px; padding: 8px 10px; background: var(--ground); }
+.buttons { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+button.danger { color: var(--warn); margin-left: auto; }
+.message { min-height: 20px; color: var(--warn); font-size: 14px; margin: var(--space-2) 0 0; }
 </style>
 </head>
 <body>
 <main>
-  <a class="back" href="/" onclick="if (history.length > 1 && document.referrer.startsWith(location.origin)) { history.back(); return false; }">← Dashboard</a>
+  <a class="marker" href="/" onclick="if (history.length > 1 && document.referrer.startsWith(location.origin)) { history.back(); return false; }">← Dashboard</a>
   <h1 id="name"></h1>
   <p class="when" id="when"></p>
   <div class="tiles" id="tiles"></div>

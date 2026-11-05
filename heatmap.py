@@ -80,8 +80,9 @@ def _safe_file_route(path):
         return None
 
 
-def heat_data(runs, here=HERE):
-    """[{"d": date, "m": miles, "s": pieces}] for every run with GPS, oldest first. `runs` comes from load_runs()."""
+def routes(runs, here=HERE):
+    """{run file: simplified route} for every given run. `runs` comes from load_runs(), and must be all
+    of them: the cache keeps only the runs it is given."""
     cache = json.loads(CACHE_FILE.read_text()) if CACHE_FILE.exists() else {}
     fresh, todo = {}, []
     for run in runs:
@@ -99,5 +100,41 @@ def heat_data(runs, here=HERE):
                 if route is not None:
                     fresh[key] = {"stamp": stamp, "route": route}
         CACHE_FILE.write_text(json.dumps(fresh, separators=(",", ":")))
-    return [{"d": r["date"], "m": r["miles"], "s": fresh[r["file"]]["route"]}
-            for r in runs if r["file"] in fresh and fresh[r["file"]]["route"]]
+    return {key: entry["route"] for key, entry in fresh.items()}
+
+
+def heat_data(runs, here=HERE):
+    """[{"d": date, "m": miles, "s": pieces}] for every run with GPS, oldest first. `runs` comes from load_runs()."""
+    known = routes(runs, here)
+    return [{"d": r["date"], "m": r["miles"], "s": known[r["file"]]} for r in runs if known.get(r["file"])]
+
+
+def thumbnail(route, width=54, height=34, pad=3, points=28):
+    """A route as an SVG path that fits a width×height box, north up; "" if it doesn't span any distance."""
+    pieces = []
+    for flat in route:
+        lat = lon = 0
+        piece = []
+        for i in range(0, len(flat), 2):
+            lat += flat[i]
+            lon += flat[i + 1]
+            piece.append((lat, lon))
+        pieces.append(piece)
+    every = [p for piece in pieces for p in piece]
+    if not every:
+        return ""
+    squash = math.cos(math.radians(every[0][0] / SCALE))  # a degree of longitude is shorter than one of latitude
+    west, east = min(p[1] for p in every), max(p[1] for p in every)
+    south, north = min(p[0] for p in every), max(p[0] for p in every)
+    span_x, span_y = (east - west) * squash, north - south
+    if not span_x and not span_y:
+        return ""
+    scale = min((width - 2 * pad) / span_x if span_x else math.inf, (height - 2 * pad) / span_y if span_y else math.inf)
+    left, top = (width - span_x * scale) / 2, (height - span_y * scale) / 2
+    stride = max(1, len(every) // points)
+    path = []
+    for piece in pieces:
+        kept = piece[::stride] + ([piece[-1]] if (len(piece) - 1) % stride else [])
+        path.append("M" + "L".join(f"{left + (lon - west) * squash * scale:.1f} {top + (north - lat) * scale:.1f}"
+                                   for lat, lon in kept))
+    return "".join(path)

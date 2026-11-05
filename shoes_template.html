@@ -5,93 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Running Shoes</title>
 <style>
-:root {
-  color-scheme: light;
-  --page: #f9f9f7;
-  --surface: #fcfcfb;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #898781;
-  --border: rgba(11, 11, 11, 0.10);
-  --link: #256abf;
-  --danger: #b42318;
-  --button-active: #0b0b0b;
-  --button-active-text: #fcfcfb;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --page: #0d0d0d;
-    --surface: #1a1a19;
-    --text-primary: #f0efec;
-    --text-secondary: #c3c2b7;
-    --border: rgba(255, 255, 255, 0.10);
-    --link: #6da7ec;
-    --danger: #f97066;
-    --button-active: #f0efec;
-    --button-active-text: #1a1a19;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #0d0d0d;
-  --surface: #1a1a19;
-  --text-primary: #f0efec;
-  --text-secondary: #c3c2b7;
-  --border: rgba(255, 255, 255, 0.10);
-  --link: #6da7ec;
-  --danger: #f97066;
-  --button-active: #f0efec;
-  --button-active-text: #1a1a19;
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: var(--page);
-  color: var(--text-primary);
-  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
-.back { color: var(--link); text-decoration: none; font-size: 14px; }
-.back:hover { text-decoration: underline; }
-h1 { font-size: 28px; font-weight: 650; margin: 8px 0 4px; }
-h2 { font-size: 18px; font-weight: 650; margin: 0 0 10px; }
-.sub { color: var(--text-secondary); margin: 0 0 20px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+main { max-width: 760px; }
+.card { margin-bottom: var(--space-3); }
+.card h2 { font-family: var(--display); font-style: italic; font-weight: 600; font-size: 24px; margin: 0 0 var(--space-3); }
 form.add { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
-input {
-  font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 8px; min-width: 0;
-  border: 1px solid var(--border); background: var(--page); color: var(--text-primary);
-}
+label { display: flex; flex-direction: column; gap: var(--space-1); font-size: 13px; color: var(--ink-muted); }
+input { font-size: 16px; padding: 8px 10px; background: var(--ground); }
 .add label.name { flex: 2 1 200px; }
 .add label.start { flex: 1 1 120px; }
-button {
-  font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text-primary);
-}
-button:hover { border-color: var(--text-muted); }
-button.primary { background: var(--button-active); color: var(--button-active-text); border-color: var(--button-active); }
-button.danger { color: var(--danger); }
-.shoe-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.shoe-name { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
-.miles { font-size: 32px; font-weight: 650; }
-.miles small { font-size: 16px; font-weight: 500; color: var(--text-secondary); margin-left: 3px; }
-.detail { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
-.actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 12px; }
+button.danger { color: var(--warn); }
+.shoe-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
+.shoe-name { font-family: var(--display); font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.miles { font-family: var(--display); font-size: 38px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.miles small { font-size: 18px; font-weight: 600; color: var(--ink-muted); margin-left: var(--space-1); }
+.detail { color: var(--ink-muted); font-size: 13px; margin-top: var(--space-1); }
+.detail b { color: var(--warn); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-3); }
+.edit { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-end; margin-top: var(--space-3); }
 .edit[hidden] { display: none; }
 .edit label { flex: 1 1 160px; }
-.message { min-height: 20px; color: var(--danger); font-size: 14px; margin: 4px 0 0; }
-.empty { color: var(--text-secondary); }
+.message { min-height: 20px; color: var(--warn); font-size: 14px; margin: var(--space-1) 0 0; }
+.empty { color: var(--ink-muted); }
 </style>
 </head>
 <body>
 <main>
-  <a class="back" href="/">← Dashboard</a>
-  <h1>Shoes</h1>
+  <header class="page-head">
+    <!--TOPO-->
+    <h1>Shoes</h1>
+    <!--MARKERS-->
+  </header>
   <p class="sub">Assign a shoe on each run's page (tap a run, then pick from the Shoe menu). A shoe's mileage is
-    the miles of its runs, plus any miles you set by hand.</p>
+    the miles of its runs, plus any miles you set by hand. Each shoe has its own retire target.</p>
 
   <div class="card">
     <h2>Add a shoe</h2>
@@ -119,6 +64,8 @@ async function send(change) {
   STATE = out;
   render();
 }
+
+const RETIRE_AT = 0.9;  // share of a shoe's target miles where "retire soon" starts
 
 function shoeCard(s) {
   const message = html("p", { className: "message", role: "status" });
@@ -150,20 +97,45 @@ function shoeCard(s) {
     send({ action: "rename", id: s.id, name: nameInput.value }).catch(fail);
   });
 
+  // retire target
+  const targetInput = html("input", { type: "number", inputmode: "decimal", min: "1", step: "1", value: s.target });
+  const targetForm = html("form", { className: "edit", hidden: true },
+    html("label", {}, "Retire at (miles)", targetInput), html("button", { className: "primary", type: "submit", textContent: "Save" }),
+    html("button", { type: "button", textContent: "Cancel", onclick: () => { targetForm.hidden = true; } }));
+  targetForm.addEventListener("submit", e => {
+    e.preventDefault();
+    send({ action: "set_target", id: s.id, target: targetInput.value }).catch(fail);
+  });
+
+  const open = (form, input) => {
+    milesForm.hidden = nameForm.hidden = targetForm.hidden = true;
+    form.hidden = false;
+    input.focus();
+  };
   const actions = html("div", { className: "actions" },
-    html("button", { textContent: "Edit mileage", onclick: () => { nameForm.hidden = true; milesForm.hidden = false; milesInput.focus(); } }),
-    html("button", { textContent: "Rename", onclick: () => { milesForm.hidden = true; nameForm.hidden = false; nameInput.focus(); } }),
+    html("button", { textContent: "Edit mileage", onclick: () => open(milesForm, milesInput) }),
+    html("button", { textContent: "Rename", onclick: () => open(nameForm, nameInput) }),
+    html("button", { textContent: "Retire target", onclick: () => open(targetForm, targetInput) }),
     html("button", { className: "danger", textContent: "Remove", onclick: () => {
       const note = s.runs ? ` Its ${s.runs} run${s.runs === 1 ? "" : "s"} will go back to having no shoe.` : "";
       if (confirm(`Remove "${s.name}"?${note}`)) send({ action: "remove", id: s.id }).catch(fail);
     } }));
 
+  // tread left: miles against the retire target
+  const share = s.miles / s.target, retiring = share >= RETIRE_AT;
+  const bar = html("i");
+  bar.style.width = `${Math.min(100, share * 100)}%`;
+  bar.style.background = retiring ? "var(--warn)" : share >= 0.5 ? "var(--accent-1)" : "var(--accent-3)";
+  const wear = html("div", { className: "detail", textContent: `${Math.round(share * 100)}% of ${s.target.toLocaleString("en-US")} mi retire target` });
+  if (retiring) wear.append(" · ", html("b", { textContent: "retire soon" }));
+
   return html("div", { className: "card" },
     html("div", { className: "shoe-head" },
       html("div", { className: "shoe-name", textContent: s.name }),
       html("div", { className: "miles", textContent: fmtMiles(s.miles) }, html("small", { textContent: "mi" }))),
+    html("div", { className: "tread" }, bar), wear,
     html("div", { className: "detail", textContent: used + extra }),
-    actions, milesForm, nameForm, message);
+    actions, milesForm, nameForm, targetForm, message);
 }
 
 function render() {

@@ -1,11 +1,12 @@
 """Shoe tracking: your shoes, which shoe each run used, and each shoe's mileage.
 
 Stored in shoes.json:
-    {"shoes": [{"id": "s1", "name": "Pegasus 41", "adjust": 12.5}, ...],
+    {"shoes": [{"id": "s1", "name": "Pegasus 41", "adjust": 12.5, "target": 400}, ...],
      "runs": {"COROS/2026-10-14-...fit": "s1", ...}}
 
 A shoe's mileage is its runs' miles plus `adjust`. Setting the mileage by hand (or giving
 starting miles when adding a shoe) just changes `adjust`, so assigning more runs keeps adding.
+A shoe may also have a `target`: the miles to retire it at, DEFAULT_TARGET if it has none.
 """
 
 import json
@@ -15,6 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SHOES_FILE = HERE / "shoes.json"
+DEFAULT_TARGET = 500  # miles
 _lock = threading.Lock()  # the dashboard serves requests on several threads
 
 
@@ -48,6 +50,7 @@ def summary(runs):
         shoes.append({"id": shoe["id"], "name": shoe["name"],
                       "miles": round(run_miles + shoe.get("adjust", 0), 1),
                       "runMiles": round(run_miles, 1), "runs": len(used),
+                      "target": shoe.get("target", DEFAULT_TARGET),
                       "first": used[0]["date"] if used else None, "last": used[-1]["date"] if used else None})
     return {"shoes": shoes, "runs": {f: sid for f, sid in data["runs"].items() if f in by_file}}
 
@@ -81,6 +84,13 @@ def change(request, runs):
                 if not math.isfinite(total) or total < 0:
                     return "Mileage can't be negative."
                 shoes[request["id"]]["adjust"] = round(total - run_miles(request["id"]), 2)
+            elif action == "set_target":
+                if request.get("id") not in shoes:
+                    return "Unknown shoe."
+                target = float(request.get("target"))
+                if not math.isfinite(target) or target <= 0:
+                    return "The retire target must be a number of miles above 0."
+                shoes[request["id"]]["target"] = round(target)
             elif action == "remove":
                 if request.get("id") not in shoes:
                     return "Unknown shoe."

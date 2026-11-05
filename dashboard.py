@@ -26,21 +26,23 @@ import html
 import http.server
 import ipaddress
 import json
+import math
 import re
 import socket
+import statistics
 import struct
 import subprocess
 import urllib.parse
 import webbrowser
 import zlib
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from explorer import ZOOMS, explorer_data, files_in_tile, new_tiles
-from fit_map import build_activity, read_fit, render_page
-from heatmap import heat_data
+from fit_map import FONTS, build_activity, read_fit, render_page
 import manual_runs
 import shoes
+from heatmap import heat_data, routes, thumbnail
 
 HERE = Path(__file__).resolve().parent
 RUN_DIRS = [HERE / "COROS", HERE / "HealthFit", HERE / "garmin"]
@@ -51,6 +53,7 @@ HEATMAP_TEMPLATE = HERE / "heatmap_template.html"
 SHOES_TEMPLATE = HERE / "shoes_template.html"
 WELLNESS_TEMPLATE = HERE / "wellness_template.html"
 MANUAL_TEMPLATE = HERE / "manual_run_template.html"
+THEME_FILE = HERE / "trailhead.css"
 WELLNESS_FILE = HERE / "wellness.json"  # written by sync_fit.py
 ICON_FILE = HERE / "icon.png"  # optional: your own Home Screen icon (square PNG, 180×180 or larger)
 METERS_PER_MILE = 1609.344
@@ -156,16 +159,10 @@ def message_page(title, heading, body):
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)}</title>
 <style>
-  :root {{ color-scheme: light dark; --page: #f9f9f7; --ink: #0b0b0b; --ink-2: #52514e; --card: #fcfcfb;
-           --border: rgba(11, 11, 11, 0.10); --link: #256abf; }}
-  @media (prefers-color-scheme: dark) {{ :root {{ --page: #0d0d0d; --ink: #f0efec; --ink-2: #c3c2b7; --card: #1a1a19;
-           --border: rgba(255, 255, 255, 0.10); --link: #6da7ec; }} }}
-  body {{ margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, sans-serif; }}
-  main {{ max-width: 640px; margin: 0 auto; padding: 32px 16px; }}
-  h1 {{ font-size: 28px; margin: 0 0 8px; }}
-  .card {{ background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 4px 20px; margin-top: 16px; }}
-  p, li {{ color: var(--ink-2); }} li {{ margin: 8px 0; }} code {{ font-size: 14px; }} a {{ color: var(--link); }}
-</style></head><body><main><p><a href="/">← Dashboard</a></p><h1>{html.escape(heading)}</h1>{body}</main></body></html>"""
+  main {{ max-width: 640px; }}
+  .card {{ margin-top: var(--space-4); }}
+  p, li {{ color: var(--ink-muted); }} li {{ margin: 8px 0; }} code {{ font-size: 14px; }}
+</style></head><body><main><header class="page-head"><!--TOPO--><h1>{html.escape(heading)}</h1><!--MARKERS--></header>{body}</main></body></html>"""
 
 
 def welcome_page():
@@ -197,6 +194,50 @@ def env_value(name):
     return None
 
 
+def explorer_summary(runs):
+    """Tile count and biggest square at zoom 14, for the dashboard; None without GPS runs."""
+    tiles = explorer_data([HERE / r["file"] for r in runs if not r.get("manual")])[str(ZOOMS[0])]
+    if not tiles["tiles"]:
+        return None
+    n, y = tiles["square"]["n"], tiles["square"]["y"]
+    lat = math.atan(math.sinh(math.pi * (1 - 2 * (y + n / 2) / 2 ** ZOOMS[0])))
+    tile_miles = 24901 * math.cos(lat) / 2 ** ZOOMS[0]  # Earth's circumference over tiles around it
+    return {"tiles": len(tiles["tiles"]), "n": n, "miles": round(n * tile_miles, 1)}
+
+
+def latest_night(days, key, ranged):
+    """A wellness value's latest night, its 7-day average and how it sits against your normal range.
+
+    The same rules as the Wellness page: the range is the average ± one standard deviation of the
+    60 nights before, and needs 14 of them."""
+    nights = [d for d in sorted(days) if days[d].get(key) is not None]
+    if not nights:
+        return None
+    last = date.fromisoformat(nights[-1])
+    value = days[nights[-1]][key]
+
+    def between(first, stop):
+        when = (str(last + timedelta(days=i)) for i in range(first, stop))
+        return [days[d][key] for d in when if days.get(d, {}).get(key) is not None]
+
+    week = between(-6, 1)
+    night = {"date": nights[-1], "value": value, "avg": statistics.mean(week) if len(week) >= 3 else None, "state": None}
+    before = between(-60, 0)
+    if ranged and len(before) >= 14:
+        mean, spread = statistics.mean(before), statistics.pstdev(before)
+        night["state"] = "low" if value < mean - spread else "high" if value > mean + spread else "in"
+    return night
+
+
+def camp_report():
+    """The latest HRV, resting heart rate and sleep, for the dashboard; None without wellness data."""
+    days = json.loads(WELLNESS_FILE.read_text(encoding="utf-8")) if WELLNESS_FILE.exists() else {}
+    if not days:
+        return None
+    return {"hrv": latest_night(days, "hrv", True), "restingHR": latest_night(days, "restingHR", True),
+            "sleep": latest_night(days, "sleepSecs", False)}
+
+
 def dashboard_page(port):
     ip = tailscale_ip() if Handler.tailscale else None
     host = tailscale_name(ip) or ip
@@ -204,7 +245,8 @@ def dashboard_page(port):
     runs = load_runs()
     if not runs:
         return welcome_page()
-    data = json.dumps({"runs": runs, "phone": phone, "shoes": shoes.summary(runs)}).replace("</", "<\\/")
+    data = json.dumps({"runs": runs, "phone": phone, "shoes": shoes.summary(runs), "place": env_value("DASHBOARD_PLACE"),
+                       "explorer": explorer_summary(runs), "camp": camp_report()}).replace("</", "<\\/")
     return TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", data)
 
 
@@ -256,11 +298,10 @@ def shoe_picker(rel):
     return f"""<div class="shoe-picker">{body}</div>
 <style>
   .shoe-picker {{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 14px 0 0;
-                  font-size: 14px; color: var(--ink-2); }}
-  .shoe-picker select {{ font: inherit; font-size: 14px; padding: 5px 8px; border-radius: 8px;
-                         border: 1px solid var(--border); background: var(--surface); color: var(--ink); max-width: 100%; }}
-  .shoe-note {{ color: var(--muted); font-size: 13px; }}
-  .shoe-picker a {{ color: var(--accent); text-decoration: none; }}
+                  font-size: 14px; color: var(--ink-muted); }}
+  .shoe-picker select {{ max-width: 100%; }}
+  .shoe-note {{ color: var(--ink-muted); font-size: 13px; }}
+  .shoe-picker a {{ text-decoration: none; }}
 </style>
 <script>
   document.getElementById("shoeSelect")?.addEventListener("change", async e => {{
@@ -287,6 +328,12 @@ def heatmap_page():
     return HEATMAP_TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", data)
 
 
+def route_thumbs(query):
+    """JSON {run file: SVG path} for the runs asked for, leaving out any without a route."""
+    known = routes(gps_runs())
+    return json.dumps({f: path for f in query.get("f", [])[:100] if (path := thumbnail(known.get(f, [])))})
+
+
 def tile_runs(query):
     """JSON list of the runs through one explorer tile, newest first; None for a bad request."""
     try:
@@ -310,13 +357,13 @@ BACK_LINK = """<a class="to-dashboard" href="/" onclick="if (history.length > 1 
     document.querySelector(".to-dashboard").textContent = "← Explorer";
 </script>"""
 BACK_STYLE = """<style>
-  .to-dashboard { display: inline-block; margin: 0 0 12px; color: var(--accent); text-decoration: none;
+  .to-dashboard { display: inline-block; margin: 0 0 12px; color: var(--accent-4); text-decoration: none;
                   font-size: 14px; font-weight: 500; }
   .to-dashboard:hover { text-decoration: underline; }
   @media (max-width: 760px) {  /* phones: the map comes first, so the link sits over its top (and scrolls away) */
     .to-dashboard { position: absolute; z-index: 1000; top: calc(10px + env(safe-area-inset-top)); left: 50%;
                     transform: translateX(-50%); margin: 0; padding: 7px 14px; border-radius: 999px;
-                    background: var(--surface); border: 1px solid var(--border);
+                    background: var(--surface); border: 1px solid var(--line);
                     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
   }
 </style>
@@ -339,15 +386,35 @@ def map_page(rel):
         return None
     try:
         page = render_page(build_activity(path))
-        # which of this run's explorer tiles no earlier run had reached (drawn purple on its map)
+        # which of this run's explorer tiles no earlier run had reached (drawn mustard on its map)
         history = json.dumps({"newTiles": new_tiles(rel, gps_runs())}).replace("</", "<\\/")
         page = page.replace("</head>", f"<script>window.RUN_HISTORY = {history};</script>\n</head>", 1)
         page = page.replace("</head>", BACK_STYLE + "</head>", 1).replace("<aside>", "<aside>\n  " + BACK_LINK, 1)
         return page.replace("</header>", "</header>\n" + shoe_picker(rel), 1)
     except ValueError as e:  # e.g. a treadmill run with no GPS track
-        return (f"<!doctype html><head><meta charset='utf-8'><title>No map</title></head>"
-                f"<body style='font:16px system-ui;padding:32px'><p>{html.escape(str(e))}</p>"
-                f"<p>{BACK_LINK}</p>{shoe_picker(rel)}")
+        return (f"<!doctype html><head><meta charset='utf-8'><title>No map</title>"
+                f"<meta name='viewport' content='width=device-width, initial-scale=1'></head>"
+                f"<body><main><p>{BACK_LINK}</p><p>{html.escape(str(e))}</p>{shoe_picker(rel)}</main>")
+
+
+# Trailhead's fonts and shared styles, added first in every page's <head>, so a page's own styles come after
+THEME_HEAD = FONTS + """<link rel="stylesheet" href="/trailhead.css">
+<meta name="theme-color" content="#13201a">
+"""
+# The contour lines behind a page's title; a page shows them with <!--TOPO--> in its header
+TOPO = """<svg class="topo" viewBox="0 0 640 360" aria-hidden="true"><path d="M380 170C380 134,464 142,460 175S412 208,380 170Z"/><path d="M346 170C346 103,501 118,494 175S405 240,346 170Z"/><path d="M312 170C312 73,539 94,528 175S398 273,312 170Z"/><path d="M278 170C278 42,576 71,562 175S392 305,278 170Z"/><path d="M244 170C244 12,614 47,596 175S385 337,244 170Z"/><path d="M210 170C210 -19,651 23,630 175S378 370,210 170Z"/><path d="M176 170C176 -50,688 -1,664 175S371 402,176 170Z"/><path d="M142 170C142 -80,726 -25,698 175S364 434,142 170Z"/></svg>"""
+
+# The trail markers; a page shows them with <!--MARKERS--> in its header
+MARKERS = [("/explorer", "Explorer tiles", "--accent-4"), ("/heatmap", "Heatmap", "--accent-1"),
+           ("/shoes", "Shoes", "--accent-2"), ("/wellness", "Wellness", "--accent-3")]
+
+
+def markers(here):
+    """Links to every other page, starting with the way back to the dashboard."""
+    links = ['<a class="marker" href="/">← Dashboard</a>'] if here != "/" else []
+    links += [f'<a class="marker" href="{path}"><i style="--c: var({color})"></i>{text}</a>'
+              for path, text, color in MARKERS if path != here]
+    return f'<nav class="markers" aria-label="Pages">{"".join(links)}</nav>'
 
 
 # Home Screen web app: icon and name, added to every page
@@ -369,9 +436,9 @@ def png(width, height, pixel):
 
 
 def default_icon(size=180):
-    """Explorer-style icon: a 4×4 grid of visited tiles (blue) around a 2×2 biggest square (orange)."""
+    """Explorer-style icon: a 4×4 grid of visited tiles (lake blue) around a 2×2 biggest square (terracotta)."""
     rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
-    background, empty, blue, orange = rgb("#1a1a19"), rgb("#2c2c2a"), rgb("#3987e5"), rgb("#eb6834")
+    background, empty, blue, orange = rgb("#13201a"), rgb("#233a2f"), rgb("#7fb6e0"), rgb("#ef7a4a")  # Trailhead colours
     pattern = ["BB.B", "BOOB", ".OOB", "BBB."]
     margin, gap = size * 22 // 180, size * 6 // 180
     cell = (size - 2 * margin - 3 * gap) / 4
@@ -426,6 +493,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             page = manual_page(rel) if rel.startswith(manual_runs.PREFIX) else map_page(rel)
         elif url.path == "/tile":
             page = tile_runs(urllib.parse.parse_qs(url.query))
+        elif url.path == "/api/route-thumbs":
+            page = route_thumbs(urllib.parse.parse_qs(url.query))
+        elif url.path == "/trailhead.css":
+            page = THEME_FILE.read_text(encoding="utf-8")
         elif url.path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):
             page = icon_bytes()
         else:
@@ -435,9 +506,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         if isinstance(page, bytes):
             body, kind = page, "image/png"
-        elif url.path in ("/tile", "/api/shoes"):
+        elif url.path in ("/tile", "/api/shoes", "/api/route-thumbs"):
             body, kind = page.encode("utf-8"), "application/json"
+        elif url.path == "/trailhead.css":
+            body, kind = page.encode("utf-8"), "text/css; charset=utf-8"
         else:
+            page = page.replace("<head>", "<head>\n" + THEME_HEAD, 1).replace("<!--TOPO-->", TOPO, 1)
+            page = page.replace("<!--MARKERS-->", markers(url.path), 1)
             body, kind = page.replace("</head>", APP_HEAD + "</head>", 1).encode("utf-8"), "text/html; charset=utf-8"
         self.send_response(200)
         self.send_header("Content-Type", kind)

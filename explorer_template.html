@@ -7,104 +7,25 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <style>
-:root {
-  color-scheme: light;
-  --page: #f9f9f7;
-  --surface: #fcfcfb;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #898781;
-  --border: rgba(11, 11, 11, 0.10);
-  --visited: #2a78d6;
-  --square: #eb6834;
-  --link: #256abf;
-  --button-active: #0b0b0b;
-  --button-active-text: #fcfcfb;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --page: #0d0d0d;
-    --surface: #1a1a19;
-    --text-primary: #f0efec;
-    --text-secondary: #c3c2b7;
-    --border: rgba(255, 255, 255, 0.10);
-    --visited: #3987e5;
-    --square: #d95926;
-    --link: #6da7ec;
-    --button-active: #f0efec;
-    --button-active-text: #1a1a19;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #0d0d0d;
-  --surface: #1a1a19;
-  --text-primary: #f0efec;
-  --text-secondary: #c3c2b7;
-  --border: rgba(255, 255, 255, 0.10);
-  --visited: #3987e5;
-  --square: #d95926;
-  --link: #6da7ec;
-  --button-active: #f0efec;
-  --button-active-text: #1a1a19;
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: var(--page);
-  color: var(--text-primary);
-  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 40px; }
-.back { color: var(--link); text-decoration: none; font-size: 14px; }
-.back:hover { text-decoration: underline; }
-h1 { font-size: 28px; font-weight: 650; margin: 8px 0 4px; }
-.sub { color: var(--text-secondary); margin: 0 0 16px; }
-.controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+:root { --visited: var(--accent-4); --square: var(--accent-1); --selected: var(--ink); }
+.controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: var(--space-4); }
 .controls .spacer { flex: 1; }
-button {
-  font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text-primary);
-}
-button:hover { border-color: var(--text-muted); }
-button[aria-pressed="true"] { background: var(--button-active); color: var(--button-active-text); border-color: var(--button-active); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
-.tile .label { color: var(--text-secondary); font-size: 13px; display: flex; align-items: center; gap: 8px; }
-.tile .value { font-size: 28px; font-weight: 600; margin-top: 2px; }
-.tile .note { color: var(--text-muted); font-size: 13px; }
+#zooms { display: flex; gap: 6px; flex-wrap: wrap; }
 .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
 .swatch.visited { background: color-mix(in srgb, var(--visited) 45%, transparent); border: 1.5px solid var(--visited); }
 .swatch.square { background: color-mix(in srgb, var(--square) 65%, transparent); border: 1.5px solid var(--square); }
-#map { height: min(70vh, 640px); border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
-.leaflet-container { font: inherit; }
-.leaflet-bar a, .leaflet-control-layers { background: var(--surface); color: var(--text-primary); border-color: var(--border); }
-.leaflet-control-layers-list { color: var(--text-primary); }
-.leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 80%, transparent) !important; color: var(--text-secondary); }
-.leaflet-control-attribution a { color: var(--text-secondary); }
-.leaflet-control-scale-line { background: color-mix(in srgb, var(--surface) 80%, transparent);
-  color: var(--text-primary); border-color: var(--text-secondary); }
-.note-below { color: var(--text-muted); font-size: 13px; margin-top: 12px; }
-:root { --row-hover: rgba(11, 11, 11, 0.04); --grid: #e1e0d9; --selected: #0b0b0b; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --row-hover: rgba(255, 255, 255, 0.05); --grid: #2c2c2a; --selected: #f0efec; }
-}
-:root[data-theme="dark"] { --row-hover: rgba(255, 255, 255, 0.05); --grid: #2c2c2a; --selected: #f0efec; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 16px 14px; margin-top: 16px; }
-.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.card h2 { font-size: 18px; font-weight: 650; margin: 0 0 2px; }
-.card .count { color: var(--text-secondary); font-size: 14px; margin: 0 0 8px; }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-th:first-child, td:first-child, td:nth-child(2), th:nth-child(2) { text-align: left; }
-th { color: var(--text-secondary); font-weight: 500; font-size: 13px; }
-tbody tr:hover { background: var(--row-hover); }
-.runs a { color: var(--link); text-decoration: none; font-weight: 500; }
+#map { height: min(70vh, 640px); }
+.note-below { color: var(--ink-muted); font-size: 13px; margin-top: var(--space-3); }
+.card { margin-top: var(--space-4); }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.card h2 { font-family: var(--display); font-style: italic; font-weight: 600; font-size: 24px; margin: 0 0 2px; }
+.card .count { color: var(--ink-muted); font-size: 14px; margin: 0 0 var(--space-2); }
+th, td { white-space: nowrap; }
+td:nth-child(2), th:nth-child(2) { text-align: left; }
+tbody tr:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.runs a { text-decoration: none; font-weight: 500; }
 .runs a:hover { text-decoration: underline; }
-.muted { color: var(--text-muted); }
-.pager { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 14px; color: var(--text-secondary); font-size: 14px; }
-.pager button:disabled { opacity: 0.4; cursor: default; }
+.pager { display: flex; gap: var(--space-2); align-items: center; justify-content: center; margin-top: 14px; color: var(--ink-muted); font-size: 14px; }
 @media (max-width: 560px) {
   .hide-narrow { display: none; }
   td:nth-child(2) { white-space: normal; }
@@ -114,8 +35,11 @@ tbody tr:hover { background: var(--row-hover); }
 </head>
 <body>
 <main>
-  <div style="display:flex;justify-content:space-between;gap:12px"><a class="back" href="/">← Dashboard</a><a class="back" href="/heatmap">Heatmap →</a></div>
-  <h1>Explorer tiles</h1>
+  <header class="page-head">
+    <!--TOPO-->
+    <h1>Explorer tiles</h1>
+    <!--MARKERS-->
+  </header>
   <p class="sub" id="sub"></p>
 
   <div class="controls">
@@ -151,7 +75,6 @@ tbody tr:hover { background: var(--row-hover); }
 const DATA = /*DATA*/null;
 const ZOOMS = [[14, "Large tiles (zoom 14)"], [17, "Small tiles (zoom 17)"]];
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const isDark = () => matchMedia("(prefers-color-scheme: dark)").matches;
 let zoom = 14;
 try { zoom = +(localStorage.getItem("explorerZoom") ?? 14); } catch (e) {}
 if (!DATA[zoom]) zoom = 14;
@@ -170,19 +93,18 @@ const plural = (v, w) => `${v.toLocaleString("en-US")} ${w}${v === 1 ? "" : "s"}
 // ---- map
 const map = L.map("map", { zoomSnap: 0.25 });
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
-const shade = isDark() ? "Dark" : "Light";
 const baseLayers = {  // same choices as a run's map; switch with the stacked-squares button
   Map: L.layerGroup([
-    L.tileLayer(`${ESRI}/Canvas/World_${shade}_Gray_Base/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16,
+    L.tileLayer(`${ESRI}/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16,
       attribution: "Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors" }),
-    L.tileLayer(`${ESRI}/Canvas/World_${shade}_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16 }),
+    L.tileLayer(`${ESRI}/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16 }),
   ]),
   Streets: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }),
   Satellite: L.tileLayer(`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19,
     attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" }),
 };
-let baseName = "Streets";
+let baseName = "Map";
 try { const b = localStorage.getItem("explorerBase"); if (baseLayers[b]) baseName = b; } catch (e) {}
 baseLayers[baseName].addTo(map);
 L.control.layers(baseLayers, null, { position: "topright" }).addTo(map);
@@ -192,8 +114,8 @@ map.on("baselayerchange", e => {
   try { localStorage.setItem("explorerBase", e.name); } catch (err) {}
   grid.redraw();
 });
-// Streets and Satellite stay bright in dark mode, so tile shading follows the background, not the page
-const darkBase = () => baseName === "Map" && isDark();
+// Streets and Satellite stay bright, so tile shading follows the background, not the page
+const darkBase = () => baseName === "Map";
 
 function drawTile(ctx, { x, y, z }, px, dpr) {
   const E = layers[zoom], scale = 2 ** (zoom - z), s = px / scale;  // explorer tiles per map tile, px per explorer tile

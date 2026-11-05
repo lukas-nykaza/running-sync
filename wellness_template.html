@@ -6,92 +6,19 @@
 <title>Running Wellness</title>
 <style>
 :root {
-  color-scheme: light;
-  --page: #f9f9f7;
-  --surface: #fcfcfb;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #898781;
-  --grid: #e1e0d9;
-  --baseline: #c3c2b7;
-  --border: rgba(11, 11, 11, 0.10);
-  --series: #2a78d6;
-  --series-soft: #a9c8ef;
-  --band: rgba(42, 120, 214, 0.13);
-  --alert: #c8541a;
-  --link: #256abf;
-  --button-active: #0b0b0b;
-  --button-active-text: #fcfcfb;
+  --grid: color-mix(in srgb, var(--line) 50%, transparent);
+  --baseline: var(--line);
+  --series: var(--accent-1);
+  --series-soft: color-mix(in srgb, var(--accent-1) 45%, var(--surface));
+  --band: color-mix(in srgb, var(--accent-3) 20%, transparent);
+  --alert: var(--warn);
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --page: #0d0d0d;
-    --surface: #1a1a19;
-    --text-primary: #f0efec;
-    --text-secondary: #c3c2b7;
-    --grid: #2c2c2a;
-    --baseline: #383835;
-    --border: rgba(255, 255, 255, 0.10);
-    --series: #3987e5;
-    --series-soft: #2b4f7a;
-    --band: rgba(57, 135, 229, 0.20);
-    --alert: #f08a4b;
-    --link: #6da7ec;
-    --button-active: #f0efec;
-    --button-active-text: #1a1a19;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #0d0d0d;
-  --surface: #1a1a19;
-  --text-primary: #f0efec;
-  --text-secondary: #c3c2b7;
-  --grid: #2c2c2a;
-  --baseline: #383835;
-  --border: rgba(255, 255, 255, 0.10);
-  --series: #3987e5;
-  --series-soft: #2b4f7a;
-  --band: rgba(57, 135, 229, 0.20);
-  --alert: #f08a4b;
-  --link: #6da7ec;
-  --button-active: #f0efec;
-  --button-active-text: #1a1a19;
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: var(--page);
-  color: var(--text-primary);
-  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
-.back { color: var(--link); text-decoration: none; font-size: 14px; }
-.back:hover { text-decoration: underline; }
-h1 { font-size: 28px; font-weight: 650; margin: 8px 0 4px; }
-.sub { color: var(--text-secondary); margin: 0 0 16px; }
-.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
-button {
-  font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text-primary);
-}
-button:hover { border-color: var(--text-muted); }
-.filters button[aria-pressed="true"] {
-  background: var(--button-active); color: var(--button-active-text); border-color: var(--button-active);
-}
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.tile, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
-.tile { padding: 14px 16px; }
-.tile .label { color: var(--text-secondary); font-size: 13px; }
-.tile .value { font-size: 28px; font-weight: 600; margin-top: 2px; }
-.tile .value small { font-size: 15px; font-weight: 500; color: var(--text-secondary); margin-left: 3px; }
-.tile .note { color: var(--text-muted); font-size: 13px; }
-.tile .note.out { color: var(--alert); }
-.card { padding: 18px 16px 10px; position: relative; margin-bottom: 16px; }
-.card h2 { font-size: 16px; font-weight: 600; margin: 0 0 2px; }
-.card .hint { color: var(--text-muted); font-size: 13px; margin: 0 0 8px; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--text-secondary); font-size: 13px; margin: 0 0 6px; }
+.tile .note.good { color: var(--accent-3); }
+.tile .note.out { color: var(--alert); font-weight: 600; }
+.card { margin-bottom: var(--space-3); }
+.card h2 { font-family: var(--display); font-style: italic; font-weight: 600; font-size: 24px; margin: 0 0 2px; }
+.card .hint { color: var(--ink-muted); font-size: 13px; margin: 0 0 var(--space-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--ink-muted); font-size: 13px; margin: 0 0 6px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .key { display: inline-block; }
 .key.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--series); }
@@ -99,24 +26,17 @@ button:hover { border-color: var(--text-muted); }
 .key.line { width: 16px; height: 2px; background: var(--series); }
 .key.band { width: 16px; height: 10px; background: var(--band); border-radius: 2px; }
 .key.bar { width: 8px; height: 10px; background: var(--series-soft); border-radius: 2px; }
-.chart { display: block; width: 100%; height: 240px; outline: none; touch-action: pan-y; }
-.chart text { font-size: 12px; fill: var(--text-muted); font-variant-numeric: tabular-nums; }
-.chart .guide { stroke: var(--baseline); }
-.tooltip {
-  position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border);
-  border-radius: 10px; padding: 8px 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  font-size: 13px; white-space: nowrap; opacity: 0; transition: opacity 0.1s; z-index: 10;
-}
-.tooltip .v { font-size: 18px; font-weight: 600; }
-.tooltip .s { color: var(--text-secondary); }
-.tooltip .out { color: var(--alert); }
-footer { color: var(--text-muted); font-size: 13px; margin-top: 24px; }
+.chart { height: 240px; }
+.tooltip .out { color: var(--alert); font-weight: 600; }
 </style>
 </head>
 <body>
 <main>
-  <a class="back" href="/">← Dashboard</a>
-  <h1>Wellness</h1>
+  <header class="page-head">
+    <!--TOPO-->
+    <h1>Wellness</h1>
+    <!--MARKERS-->
+  </header>
   <p class="sub">From your watch, via Intervals.icu. Each day's numbers are for the night before.</p>
   <div class="filters" role="group" aria-label="Time range"></div>
   <div class="tiles" id="tiles"></div>
@@ -213,14 +133,13 @@ function renderTiles() {
     const r = day[m.key + "Range"], out = outOfRange(m, day);
     const when = +day.date === +today ? "Last night" : `Night before ${fmtDay(day.date)}`;
     let note = day[m.key + "Avg"] != null ? `7-day avg ${withUnit(m, day[m.key + "Avg"])}` : "";
-    if (r) note = out ? `${out[0].toUpperCase() + out.slice(1)} your normal (${m.fmt(r[0])}–${m.fmt(r[1])})`
-                      : `Within your normal (${m.fmt(r[0])}–${m.fmt(r[1])})`;
+    if (r) note = `${out === "above" ? "A bit high" : out ? "A bit low" : "In range"} (${m.fmt(r[0])}–${m.fmt(r[1])})`;
     else if (m.range) note = `Normal range after ${BASELINE_MIN} nights of data`;
     const value = html("div", { className: "value", textContent: m.fmt(day[m.key]) });
     if (m.unit) value.append(html("small", { textContent: m.unit }));
     return html("div", { className: "tile" },
       html("div", { className: "label", textContent: `${m.title} · ${when}` }), value,
-      html("div", { className: "note" + (out ? " out" : ""), textContent: note }));
+      html("div", { className: "note" + (out ? " out" : r ? " good" : ""), textContent: note }));
   }));
 }
 
