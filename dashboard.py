@@ -371,12 +371,13 @@ BACK_STYLE = """<style>
 
 
 def manual_page(rel):
-    """The page for a run logged by hand: its numbers, a shoe menu, and editing; None if unknown."""
+    """The page for a run logged by hand: its numbers, a shoe menu (not for cross training), and editing;
+    None if unknown."""
     run = manual_runs.get(rel)
     if not run:
         return None
     page = MANUAL_TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", json.dumps(run).replace("</", "<\\/"))
-    return page.replace("<!--SHOE-->", shoe_picker(rel), 1)
+    return page.replace("<!--SHOE-->", "" if run.get("cross") else shoe_picker(rel), 1)
 
 
 def map_page(rel):

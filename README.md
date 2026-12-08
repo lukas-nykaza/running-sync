@@ -12,6 +12,7 @@ original `.fit` file and turns them into:
 - **Shoe tracking**: assign a shoe to each run and watch its mileage add up, with a retire target
   for each shoe (500 miles unless you change it)
 - **Log a run by hand** (distance and time) when you didn't record it; it counts toward every total
+- **Log cross training** (just the time): it counts as running miles, the time less 10 minutes at 7:30 a mile, stacked in its own colour on the charts and counted in every total (but not toward shoes)
 - **Wellness**: sleep, resting heart rate, HRV and sleeping heart rate each night, with HRV and
   resting heart rate shown against your own normal range (needs your watch to share wellness data
   with Intervals.icu)

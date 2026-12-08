@@ -8,6 +8,8 @@
 main { max-width: 760px; }
 h1 { overflow-wrap: anywhere; margin-top: 18px; }
 .when { color: var(--ink-muted); margin: 0; }
+.tag.cross { color: var(--accent-4); border-color: var(--accent-4); }
+label[hidden] { display: none; }
 .tag { display: inline-block; font-family: var(--text); font-style: normal; font-weight: 500; font-size: 12px; color: var(--ink-muted);
   border: 1px solid var(--line); border-radius: var(--radius-pill); padding: 1px 8px; margin-left: 6px; vertical-align: 8px; }
 .tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 20px 0 4px; }
@@ -29,14 +31,14 @@ button.danger { color: var(--warn); margin-left: auto; }
   <p class="when" id="when"></p>
   <div class="tiles" id="tiles"></div>
   <!--SHOE-->
-  <p class="note">Logged by hand, so there's no map, splits or heart rate. It counts toward all your totals.</p>
+  <p class="note" id="note">Logged by hand, so there's no map, splits or heart rate. It counts toward all your totals.</p>
 
   <div class="card">
-    <h2>Edit this run</h2>
+    <h2 id="edit-title">Edit this run</h2>
     <form class="run" id="edit">
       <label>Date <input id="date" type="date" required></label>
       <label>Start time <input id="time" type="time" required></label>
-      <label>Distance (mi) <input id="miles" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>
+      <label id="miles-box">Distance (mi) <input id="miles" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>
       <label>Time <input id="duration" placeholder="45:30 or 1:05:00" required autocomplete="off"></label>
       <label style="grid-column: 1 / -1">Name <input id="runName" maxlength="80" placeholder="Manual run" autocomplete="off"></label>
       <div class="buttons">
@@ -65,17 +67,28 @@ const html = (tag, props = {}, ...children) => { const n = Object.assign(documen
 
 const day = new Date(RUN.date + "T" + RUN.time);
 document.title = RUN.name;
-document.getElementById("name").append(RUN.name, html("span", { className: "tag", textContent: "Manual" }));
+const CROSS = !!RUN.cross;  // cross training: just a time, counted as miles (time less 10 minutes, at 7:30 a mile)
+document.getElementById("name").append(RUN.name, CROSS ? html("span", { className: "tag cross", textContent: "Cross training" })
+  : html("span", { className: "tag", textContent: "Manual" }));
 document.getElementById("when").textContent = day.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) +
   " · " + day.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 const tile = (label, value, unit) => html("div", { className: "tile" }, html("div", { className: "label", textContent: label }),
   html("div", { className: "value", textContent: value }, ...(unit ? [html("small", { textContent: unit })] : [])));
-document.getElementById("tiles").append(
-  tile("Distance", RUN.miles.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), "mi"),
-  tile("Time", fmtTime(RUN.seconds)),
-  tile("Pace", fmtPace(RUN.seconds, RUN.miles), "/mi"));
+const fmtMiles = mi => mi.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+document.getElementById("tiles").append(...(CROSS
+  ? [tile("Time", fmtTime(RUN.seconds)), tile("Counts as", fmtMiles(RUN.miles), "mi")]
+  : [tile("Distance", fmtMiles(RUN.miles), "mi"), tile("Time", fmtTime(RUN.seconds)), tile("Pace", fmtPace(RUN.seconds, RUN.miles), "/mi")]));
 
 const $ = id => document.getElementById(id);
+if (CROSS) {
+  $("note").textContent = "Cross training counts as running miles: the time less 10 minutes, at 7:30 a mile. " +
+    "Its miles and full time count toward all your totals, but not toward any shoe.";
+  $("edit-title").textContent = "Edit this session";
+  $("miles-box").hidden = true;
+  $("miles").required = false;
+  $("runName").placeholder = "Cross training";
+  $("delete").textContent = "Delete session";
+}
 $("date").value = RUN.date; $("time").value = RUN.time; $("miles").value = RUN.miles;
 $("duration").value = fmtTime(RUN.seconds); $("runName").value = RUN.name;
 
@@ -90,7 +103,8 @@ $("edit").addEventListener("submit", e => {
   e.preventDefault();
   const seconds = parseDuration($("duration").value);
   if (!seconds) { $("message").textContent = "Enter the time like 45:30 or 1:05:00."; return; }
-  send({ action: "edit", date: $("date").value, time: $("time").value, miles: $("miles").value, seconds, name: $("runName").value })
+  send({ action: "edit", date: $("date").value, time: $("time").value, ...(CROSS ? {} : { miles: $("miles").value }),
+          seconds, name: $("runName").value })
     .then(() => location.reload()).catch(err => { $("message").textContent = err.message; });
 });
 $("delete").addEventListener("click", () => {

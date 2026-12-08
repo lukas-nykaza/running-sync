@@ -37,7 +37,11 @@
 .custom input, .custom select { margin-left: 6px; }
 .chart .bar { fill: var(--accent-1); }
 .chart .bar.peak { fill: var(--accent-2); }
+.chart .bar.cross { fill: var(--accent-4); }
 .chart .bar.active { opacity: .75; }
+.legend { display: flex; gap: var(--space-4); flex-wrap: wrap; color: var(--ink-muted); font-size: 13px; margin: var(--space-2) 0 0; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .chart text.cap { font-weight: 700; stroke: var(--surface); stroke-width: 3px; paint-order: stroke; }
 .chart text.cap.peak { fill: var(--accent-2); }
 .chart .flag rect { fill: var(--accent-2); }
@@ -76,6 +80,8 @@ details table { max-width: 520px; margin-top: 10px; }
 .log-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px;
   padding: var(--space-3); margin: 0 22px var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-2); }
 .log-form[hidden] { display: none; }
+.log-form [hidden] { display: none; }
+#log-counts { margin: 0; font-size: 13px; }
 .log-form label { display: flex; flex-direction: column; gap: var(--space-1); font-size: 13px; color: var(--ink-muted); }
 .log-form input { font-size: 16px; padding: 7px 10px; background: var(--ground); }
 .log-form .wide, .log-form .buttons { grid-column: 1 / -1; }
@@ -94,6 +100,8 @@ details table { max-width: 520px; margin-top: 10px; }
 .what small { display: block; color: var(--ink-muted); font-size: 13px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .tag { font-size: 11px; color: var(--ink-muted); border: 1px solid var(--line); border-radius: var(--radius-pill);
   padding: 0 6px; margin-left: 6px; vertical-align: 1px; }
+.tag.cross { color: var(--accent-4); border-color: var(--accent-4); }
+.dist.cross { color: var(--accent-4); }
 .dist { font-family: var(--display); font-weight: 700; font-size: 24px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dist small { font-size: 13px; color: var(--ink-muted); font-weight: 600; }
 .pager { display: flex; gap: var(--space-1); flex-wrap: wrap; align-items: center; justify-content: center; padding: 14px 22px; border-top: 1px solid var(--line); }
@@ -209,16 +217,18 @@ details table { max-width: 520px; margin-top: 10px; }
       <div class="runs-bar">
         <span class="count" id="run-count" aria-live="polite"></span>
         <span><button type="button" id="log-open" aria-expanded="false">+ Log a run</button>
+          <button type="button" id="log-cross" aria-expanded="false">+ Log cross training</button>
           <label>Jump to <select id="jump"></select></label></span>
       </div>
       <form class="log-form" id="log-form" hidden>
         <label>Date <input id="log-date" type="date" required></label>
         <label>Start time <input id="log-time" type="time" required></label>
-        <label>Distance (mi) <input id="log-miles" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="5.0" required></label>
+        <label id="log-miles-box">Distance (mi) <input id="log-miles" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="5.0" required></label>
         <label>Time <input id="log-duration" placeholder="45:30 or 1:05:00" required autocomplete="off"></label>
+        <p class="wide muted" id="log-counts" hidden></p>
         <label class="wide">Name (optional) <input id="log-name" maxlength="80" placeholder="Manual run" autocomplete="off"></label>
         <div class="buttons">
-          <button class="primary" type="submit">Add run</button>
+          <button class="primary" type="submit" id="log-submit">Add run</button>
           <button type="button" id="log-cancel">Cancel</button>
           <span class="message" id="log-message" role="status"></span>
         </div>
@@ -255,14 +265,15 @@ function group(keyOf, startOf, next) {
   const totals = new Map();
   for (const r of RUNS) {
     const k = keyOf(r.day);
-    const t = totals.get(k) || { miles: 0, runs: 0, seconds: 0 };
+    const t = totals.get(k) || { miles: 0, runs: 0, seconds: 0, cross: 0 };
     t.miles += r.miles; t.runs += 1; t.seconds += r.seconds;
+    if (r.cross) t.cross += r.miles;  // cross training's miles, also inside t.miles
     totals.set(k, t);
   }
   // one row per period from the first run to today, empty periods included
   const rows = [], today = new Date();
   for (let d = startOf(RUNS[0].day); d <= today; d = next(d)) {
-    rows.push({ date: d, ...(totals.get(keyOf(d)) || { miles: 0, runs: 0, seconds: 0 }) });
+    rows.push({ date: d, ...(totals.get(keyOf(d)) || { miles: 0, runs: 0, seconds: 0, cross: 0 }) });
   }
   return rows;
 }
@@ -318,7 +329,7 @@ function columnChart(svg, opts) {
 
     // in-progress bars are hatched, so a part-finished week doesn't read as a bad one
     const defs = el("defs", {}, svg);
-    for (const [kind, color] of [["now", "--accent-1"], ["peak", "--accent-2"]]) {
+    for (const [kind, color] of [["now", "--accent-1"], ["peak", "--accent-2"], ["cross", "--accent-4"]]) {
       const hatch = el("pattern", { id: `${svg.dataset.id}-${kind}`, width: 8, height: 8,
         patternUnits: "userSpaceOnUse", patternTransform: "rotate(135)" }, defs);
       el("rect", { width: 4, height: 8, fill: `var(${color})` }, hatch);
@@ -359,6 +370,20 @@ function columnChart(svg, opts) {
         } else if (inProgress) {
           bar.style.opacity = 0.55;  // too narrow to hatch
         }
+        // cross training's miles, stacked on top in their own colour
+        const ch = Math.min(bh, (d.cross / top) * h);
+        if (ch > 0.5) {
+          const cr = Math.min(r, ch), bottom = t + ch;
+          const cross = el("path", { class: "bar cross" + (i === chart.active ? " active" : ""), "data-i": i, "pointer-events": "none",
+            d: `M${x},${bottom}V${t + cr}Q${x},${t} ${x + cr},${t}H${x + barW - cr}Q${x + barW},${t} ${x + barW},${t + cr}V${bottom}Z` }, svg);
+          if (inProgress && barW >= 12) {
+            cross.style.fill = `url(#${svg.dataset.id}-cross)`;
+            cross.style.stroke = "var(--accent-4)";
+            cross.style.strokeWidth = 2;
+          } else if (inProgress) {
+            cross.style.opacity = 0.55;
+          }
+        }
       }
       if (opts.capLabels && d.miles > 0) {
         const cap = el("text", { x: x + barW / 2, y: t - 6, "text-anchor": "middle", "pointer-events": "none",
@@ -395,11 +420,12 @@ function columnChart(svg, opts) {
   chart.show = i => {
     chart.active = i;
     svg.querySelectorAll(".bar.active").forEach(b => b.classList.remove("active"));
-    svg.querySelector(`.bar[data-i="${i}"]`)?.classList.add("active");
+    svg.querySelectorAll(`.bar[data-i="${i}"]`).forEach(b => b.classList.add("active"));
     const d = chart.items[i];
     tooltip.replaceChildren(
       html("div", { className: "s", textContent: opts.title(d) }),
       html("div", { className: "v", textContent: `${fmtMiles(d.miles)} mi` }),
+      ...(d.cross > 0 ? [html("div", { className: "s", textContent: `incl. ${fmtMiles(d.cross)} mi cross training` })] : []),
       html("div", { className: "s", textContent: summaryLine(d) }),
     );
     // position within the card (SVG elements have no offsetLeft/offsetTop, so measure on screen)
@@ -494,6 +520,11 @@ for (const s of SECTIONS) {
   if (!s.ranges.some(([n]) => n === s.range)) s.range = s.initial;
   const svg = root.querySelector(".chart");
   svg.dataset.id = s.id;
+  if (RUNS.some(r => r.cross)) {
+    const key = (color, text) => { const sw = html("i"); sw.style.background = `var(${color})`; return html("span", {}, sw, text); };
+    root.querySelector(".hint").before(html("div", { className: "legend" },
+      key("--accent-1", "Running"), key("--accent-4", "Cross training (time − 10 min at 7:30/mi)")));
+  }
   s.chartObj = columnChart(svg, s.chart);
   const filters = root.querySelector(".filters");
   for (const [n, text] of s.ranges) {
@@ -728,16 +759,18 @@ function renderRuns(scroll, keepJump) {
     const month = r.day.toLocaleDateString("en-US", { month: "short" });
     const stamp = r.day.getFullYear() === new Date().getFullYear() ? month : `${month} ’${String(r.day.getFullYear()).slice(2)}`;
     const shoe = SHOE_NAMES[SHOE_OF[r.file]];
-    const facts = [fmtPace(r.seconds, r.miles), fmtDuration(r.seconds), ...(shoe ? [shoe] : [])].join(" · ");
+    const facts = r.cross ? `${fmtDuration(r.seconds)} · counted at 7:30 /mi`
+      : [fmtPace(r.seconds, r.miles), fmtDuration(r.seconds), ...(shoe ? [shoe] : [])].join(" · ");
     return html("li", {}, html("a", { className: "entry", href: `/run?f=${encodeURIComponent(r.file)}`,
                                      title: `${weekday} ${fmtDate(r.day)}, ${clock}` },
       html("div", { className: "dt", textContent: r.day.getDate() }, html("small", {}, html("span", { textContent: stamp }),
         html("span", { className: "dot", textContent: " · " }), html("span", { textContent: weekday }))),
       routeThumb(r.file),
       html("div", { className: "what" }, `${entryName(r, hh)} · ${clock}`,
-        ...(r.manual ? [html("span", { className: "tag", textContent: "Manual" })] : []),
+        ...(r.cross ? [html("span", { className: "tag cross", textContent: "Cross training" })]
+          : r.manual ? [html("span", { className: "tag", textContent: "Manual" })] : []),
         html("small", { textContent: facts })),
-      html("div", { className: "dist", textContent: `${fmtMiles(r.miles)} ` }, html("small", { textContent: "mi" }))));
+      html("div", { className: "dist" + (r.cross ? " cross" : ""), textContent: `${fmtMiles(r.miles)} ` }, html("small", { textContent: "mi" }))));
   }));
   loadThumbs(slice);
   const newest = slice[0], oldest = slice[slice.length - 1];
@@ -793,10 +826,11 @@ jump.addEventListener("change", () => {
 });
 
 // ---------- start ----------
-const MANUAL = RUNS.filter(r => r.manual).length;
+const CROSS = RUNS.filter(r => r.cross).length, MANUAL = RUNS.filter(r => r.manual).length - CROSS;
 document.getElementById("footer").textContent =
-  `${plural(RUNS.length - MANUAL, "run")} from COROS/, HealthFit/ and garmin/` +
-  (MANUAL ? `, plus ${plural(MANUAL, "run")} logged by hand` : "") + ". Reload the page to pick up newly synced runs.";
+  `${plural(RUNS.length - MANUAL - CROSS, "run")} from COROS/, HealthFit/ and garmin/` +
+  (MANUAL ? `, plus ${plural(MANUAL, "run")} logged by hand` : "") +
+  (CROSS ? `, plus ${plural(CROSS, "cross-training session")}` : "") + ". Reload the page to pick up newly synced runs.";
 
 // ---------- log a run by hand ----------
 // "45:30" -> 2730 seconds, "1:05:00" -> 3900, "45" -> 2700 (minutes); null if it can't be read
@@ -807,28 +841,51 @@ const parseDuration = text => {
   const s = n.length === 1 ? n[0] * 60 : n.length === 2 ? n[0] * 60 + n[1] : n[0] * 3600 + n[1] * 60 + n[2];
   return s > 0 ? s : null;
 };
+// Cross training: just a time, counted as miles at 7:30 a mile after a 10-minute warm-up (manual_runs.py)
+const crossMiles = s => Math.max(0, s - 600) / 450;
 const logForm = document.getElementById("log-form"), logOpen = document.getElementById("log-open");
+const logCross = document.getElementById("log-cross");
 const logField = id => document.getElementById("log-" + id);
-const toggleLog = open => {
-  logForm.hidden = !open;
-  logOpen.setAttribute("aria-expanded", open);
-  if (!open) return;
+let logKind = null;  // "run" or "cross" while the form is open
+const toggleLog = kind => {
+  logKind = kind;
+  logForm.hidden = !kind;
+  logOpen.setAttribute("aria-expanded", kind === "run");
+  logCross.setAttribute("aria-expanded", kind === "cross");
+  if (!kind) return;
+  const cross = kind === "cross";
+  logField("miles-box").hidden = cross;
+  logField("miles").required = !cross;
+  logField("name").placeholder = cross ? "Cross training" : "Manual run";
+  logField("submit").textContent = cross ? "Add cross training" : "Add run";
   const now = new Date();
   logField("date").value = iso(now);
   logField("time").value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   logField("message").textContent = "";
-  logField("miles").focus();
+  showCounts();
+  logField(cross ? "duration" : "miles").focus();
 };
-logOpen.addEventListener("click", () => toggleLog(logForm.hidden));
-logField("cancel").addEventListener("click", () => toggleLog(false));
+const showCounts = () => {  // what a cross-training time adds to the totals
+  const seconds = parseDuration(logField("duration").value);
+  logField("counts").hidden = logKind !== "cross";
+  logField("counts").textContent = seconds
+    ? `Counts as ${fmtMiles(crossMiles(seconds))} mi: the time less 10 minutes, at 7:30 a mile.`
+    : "Counts as miles: the time less 10 minutes, at 7:30 a mile.";
+};
+logField("duration").addEventListener("input", showCounts);
+logOpen.addEventListener("click", () => toggleLog(logKind === "run" ? null : "run"));
+logCross.addEventListener("click", () => toggleLog(logKind === "cross" ? null : "cross"));
+logField("cancel").addEventListener("click", () => toggleLog(null));
 logForm.addEventListener("submit", async e => {
   e.preventDefault();
   const seconds = parseDuration(logField("duration").value);
   if (!seconds) { logField("message").textContent = "Enter the time like 45:30 or 1:05:00."; return; }
+  const cross = logKind === "cross";
   try {
     const res = await fetch("/api/manual-runs", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "add", date: logField("date").value, time: logField("time").value,
-                             miles: logField("miles").value, seconds, name: logField("name").value }) });
+      body: JSON.stringify({ action: "add", ...(cross ? { kind: "cross" } : { miles: logField("miles").value }),
+                             date: logField("date").value, time: logField("time").value,
+                             seconds, name: logField("name").value }) });
     const out = await res.json().catch(() => ({ error: "Couldn't save. Is the dashboard running?" }));
     if (!res.ok) throw new Error(out.error || "Couldn't save");
     location.hash = "#runs";

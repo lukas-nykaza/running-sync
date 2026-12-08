@@ -38,7 +38,8 @@ def _save(data):
 def summary(runs):
     """Every shoe with its mileage and runs, plus which shoe each run used.
 
-    `runs` is load_runs() from dashboard.py (file, date, miles, ...)."""
+    `runs` is load_runs() from dashboard.py (file, date, miles, ...). Cross training never wears a shoe."""
+    runs = [r for r in runs if not r.get("cross")]
     with _lock:
         data = _load()
     by_file = {r["file"]: r for r in runs}
@@ -58,6 +59,7 @@ def summary(runs):
 def change(request, runs):
     """Apply one change from the shoes page or a run page. Returns an error message, or None."""
     action = request.get("action")
+    runs = [r for r in runs if not r.get("cross")]  # no shoe for cross training
     with _lock:
         data = _load()
         shoes = {s["id"]: s for s in data["shoes"]}
