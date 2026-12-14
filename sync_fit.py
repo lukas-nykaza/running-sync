@@ -30,11 +30,12 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+DATA = Path(os.environ.get("RUNNING_DATA_DIR") or HERE).resolve()  # your runs and settings (in the cloud, a mounted bucket)
 API = "https://intervals.icu/api/v1"
-DEFAULT_OUT = HERE / "COROS"
-STATE_FILE = HERE / "state.json"
-LOG_FILE = HERE / "sync.log"
-WELLNESS_FILE = HERE / "wellness.json"
+DEFAULT_OUT = DATA / "COROS"
+STATE_FILE = DATA / "state.json"
+LOG_FILE = DATA / "sync.log"
+WELLNESS_FILE = DATA / "wellness.json"
 # Daily wellness values kept from Intervals.icu (steps are left out on purpose)
 WELLNESS_FIELDS = ("sleepSecs", "restingHR", "hrv", "avgSleepingHR")
 

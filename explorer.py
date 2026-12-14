@@ -9,13 +9,15 @@ Each file's tiles are cached in tiles_cache.json, so only new files are read.
 import bisect
 import json
 import math
+import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from fit_map import SEMICIRCLE_TO_DEG, _haversine, read_fit
 
 HERE = Path(__file__).resolve().parent
-CACHE_FILE = HERE / "tiles_cache.json"
+DATA = Path(os.environ.get("RUNNING_DATA_DIR") or HERE).resolve()  # your runs and settings (in the cloud, a mounted bucket)
+CACHE_FILE = DATA / "tiles_cache.json"
 ZOOMS = (14, 17)
 MAX_GAP_M = 500
 
@@ -124,7 +126,7 @@ def files_in_tile(z, key):
     return found
 
 
-def new_tiles(rel, runs, here=HERE):
+def new_tiles(rel, runs, here=DATA):
     """{zoom: [tile keys]} that run `rel` visited first: no run that started before it went there.
 
     `runs` is load_runs() from dashboard.py, oldest first (same run in two folders counted once)."""

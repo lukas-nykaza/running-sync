@@ -18,7 +18,8 @@ original `.fit` file and turns them into:
   with Intervals.icu)
 
 Your data never leaves your computer: no accounts on this project, no cloud. You can also open
-the dashboard on your phone (see [On your phone](#on-your-phone)).
+the dashboard on your phone (see [On your phone](#on-your-phone)), or, if you choose to, host it
+privately on Google Cloud to open it anywhere (see [In the cloud](#in-the-cloud-optional)).
 
 New runs arrive on their own: watch → your watch's app → [Intervals.icu](https://intervals.icu)
 (free) → this project, every hour.
@@ -90,6 +91,32 @@ else on the same Wi-Fi is refused. Your Mac needs to be awake.
 
 To use your own Home Screen icon, save a square image as `icon.png` in this folder, then remove
 the Home Screen icon and add it again (iOS only reads the icon when it's added).
+
+## In the cloud (optional)
+
+To open the dashboard anywhere, even with your Mac asleep or off, you can host it on Google
+Cloud instead. It stays private: Google sign-in lets in only your Google account. One person's
+use fits within Google Cloud's free tiers or costs pennies a month, but you need a Google Cloud
+project with billing turned on. Your runs and settings are stored in a private Cloud Storage
+bucket in that project, so with this option your data does leave your computer.
+
+1. Install the [gcloud CLI](https://cloud.google.com/sdk/docs/install), then sign in and pick
+   your project:
+   ```
+   gcloud auth login
+   gcloud config set project YOUR_PROJECT_ID
+   ```
+2. Set it up: `bash deploy_gcp.sh`. With a personal Google account, the first run stops and
+   asks you to turn on sign-in (Identity-Aware Proxy) once in the Cloud Console. Do that, then
+   run it again.
+3. Copy your runs, shoes and settings up once: `bash deploy_gcp.sh --copy-data`.
+4. Open the address it printed on your phone, sign in, then Share → **Add to Home Screen**.
+
+From then on the cloud copy is the one that changes: new runs arrive there every hour, and the
+shoes and runs you log on the phone are saved there. Turn off the Mac's copies with
+`bash install_schedule.sh --remove` and `bash install_dashboard.sh --remove`, so you don't end
+up with two versions that drift apart. After you change the code, run `bash deploy_gcp.sh`
+again to update the cloud copy.
 
 ## Everyday use
 

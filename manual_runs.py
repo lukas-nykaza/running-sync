@@ -15,12 +15,14 @@ never adds miles to a shoe.
 
 import json
 import math
+import os
 import threading
 from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-MANUAL_FILE = HERE / "manual_runs.json"
+DATA = Path(os.environ.get("RUNNING_DATA_DIR") or HERE).resolve()  # your runs and settings (in the cloud, a mounted bucket)
+MANUAL_FILE = DATA / "manual_runs.json"
 PREFIX = "manual/"  # a manual run's "file" in the run list is manual/<id>
 _lock = threading.Lock()  # the dashboard serves requests on several threads
 CROSS_WARMUP = 10 * 60  # seconds of each cross-training session that don't count as miles

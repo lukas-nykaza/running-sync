@@ -8,13 +8,15 @@ cached in heat_cache.json, so only new files are read.
 
 import json
 import math
+import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from fit_map import SEMICIRCLE_TO_DEG, _haversine, read_fit
 
 HERE = Path(__file__).resolve().parent
-CACHE_FILE = HERE / "heat_cache.json"
+DATA = Path(os.environ.get("RUNNING_DATA_DIR") or HERE).resolve()  # your runs and settings (in the cloud, a mounted bucket)
+CACHE_FILE = DATA / "heat_cache.json"
 TOLERANCE_M = 3
 MAX_GAP_M = 500
 SCALE = 100000  # coordinates are stored as integers of 1e-5 degrees (about 1 m)
@@ -80,7 +82,7 @@ def _safe_file_route(path):
         return None
 
 
-def routes(runs, here=HERE):
+def routes(runs, here=DATA):
     """{run file: simplified route} for every given run. `runs` comes from load_runs(), and must be all
     of them: the cache keeps only the runs it is given."""
     cache = json.loads(CACHE_FILE.read_text()) if CACHE_FILE.exists() else {}
@@ -103,7 +105,7 @@ def routes(runs, here=HERE):
     return {key: entry["route"] for key, entry in fresh.items()}
 
 
-def heat_data(runs, here=HERE):
+def heat_data(runs, here=DATA):
     """[{"d": date, "m": miles, "s": pieces}] for every run with GPS, oldest first. `runs` comes from load_runs()."""
     known = routes(runs, here)
     return [{"d": r["date"], "m": r["miles"], "s": known[r["file"]]} for r in runs if known.get(r["file"])]

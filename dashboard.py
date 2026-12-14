@@ -48,16 +48,17 @@ import themes
 from heatmap import heat_data, routes, thumbnail
 
 HERE = Path(__file__).resolve().parent
-RUN_DIRS = [HERE / "COROS", HERE / "HealthFit", HERE / "garmin"]
-CACHE_FILE = HERE / "runs_cache.json"
+DATA = Path(os.environ.get("RUNNING_DATA_DIR") or HERE).resolve()  # your runs and settings (in the cloud, a mounted bucket)
+RUN_DIRS = [DATA / "COROS", DATA / "HealthFit", DATA / "garmin"]
+CACHE_FILE = DATA / "runs_cache.json"
 TEMPLATE = HERE / "dashboard_template.html"
 EXPLORER_TEMPLATE = HERE / "explorer_template.html"
 HEATMAP_TEMPLATE = HERE / "heatmap_template.html"
 SHOES_TEMPLATE = HERE / "shoes_template.html"
 WELLNESS_TEMPLATE = HERE / "wellness_template.html"
 MANUAL_TEMPLATE = HERE / "manual_run_template.html"
-WELLNESS_FILE = HERE / "wellness.json"  # written by sync_fit.py
-ICON_FILE = HERE / "icon.png"  # optional: your own Home Screen icon (square PNG, 180×180 or larger)
+WELLNESS_FILE = DATA / "wellness.json"  # written by sync_fit.py
+ICON_FILE = DATA / "icon.png"  # optional: your own Home Screen icon (square PNG, 180×180 or larger)
 METERS_PER_MILE = 1609.344
 TAILNET = ipaddress.ip_network("100.64.0.0/10")  # the addresses Tailscale gives devices
 NAME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})(\d{2})-(.+?)-[^-]+\.fit$")
@@ -187,6 +188,9 @@ def welcome_page():
 
 
 def env_value(name):
+    """A setting from the environment (how the cloud passes them), else from .env."""
+    if os.environ.get(name):
+        return os.environ[name]
     env = HERE / ".env"
     if env.exists():
         for line in env.read_text(encoding="utf-8").splitlines():
@@ -200,7 +204,7 @@ def runner_name():
     """The first name some themes greet you by: DASHBOARD_NAME in .env, else the first word of this Mac
     account's full name."""
     name = env_value("DASHBOARD_NAME")
-    if not name:
+    if not name and not Handler.cloud:  # a server's account name (root) is nobody's name
         try:
             name = pwd.getpwuid(os.getuid()).pw_gecos.split(",")[0].split()[0]
         except (KeyError, IndexError):
@@ -210,7 +214,7 @@ def runner_name():
 
 def explorer_summary(runs):
     """Tile count and biggest square at zoom 14, for the dashboard; None without GPS runs."""
-    tiles = explorer_data([HERE / r["file"] for r in runs if not r.get("manual")])[str(ZOOMS[0])]
+    tiles = explorer_data([DATA / r["file"] for r in runs if not r.get("manual")])[str(ZOOMS[0])]
     if not tiles["tiles"]:
         return None
     n, y = tiles["square"]["n"], tiles["square"]["y"]
@@ -273,7 +277,7 @@ def explorer_page():
     runs = gps_runs()
     if not runs:
         return welcome_page()
-    result = explorer_data([HERE / r["file"] for r in runs])
+    result = explorer_data([DATA / r["file"] for r in runs])
     if not result[str(ZOOMS[0])]["tiles"]:
         return message_page("Explorer Tiles", "No GPS runs yet", NO_GPS)
     data = json.dumps(result, separators=(",", ":"))
@@ -397,7 +401,7 @@ def manual_page(rel):
 
 def map_page(rel):
     """fit_map.py's page for one run, or None if rel isn't one of the run files."""
-    path = (HERE / rel).resolve()
+    path = (DATA / rel).resolve()
     if path.suffix.lower() != ".fit" or path.parent not in RUN_DIRS or not path.is_file():
         return None
     try:
@@ -482,9 +486,19 @@ def icon_bytes():
 
 class Handler(http.server.BaseHTTPRequestHandler):
     tailscale = False  # set by main() with --tailscale
+    cloud = False  # set by main() with --cloud
 
     def authorized(self):
-        """This Mac always; otherwise only your Tailscale devices, reaching this Mac's Tailscale address."""
+        """This Mac always; otherwise only your Tailscale devices, reaching this Mac's Tailscale address.
+        In the cloud, only requests that came through Google's sign-in (Identity-Aware Proxy), from ALLOWED_EMAIL
+        when that's set: if IAP were ever turned off by mistake, the dashboard refuses everyone instead of
+        opening up."""
+        if self.cloud:
+            user = self.headers.get("X-Goog-Authenticated-User-Email", "")  # "accounts.google.com:you@gmail.com"
+            if not (self.headers.get("X-Goog-IAP-JWT-Assertion") and user):
+                return False
+            allowed = (env_value("ALLOWED_EMAIL") or "").lower()
+            return not allowed or user.split(":")[-1].lower() == allowed
         client = self.client_address[0]
         if client in ("127.0.0.1", "::1"):
             return True
@@ -495,7 +509,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         if not self.authorized():
-            self.send_error(403, "Only this Mac and your Tailscale devices can open the dashboard")
+            self.send_error(403, "Only your signed-in Google account can open the dashboard" if self.cloud
+                            else "Only this Mac and your Tailscale devices can open the dashboard")
             return
         url = urllib.parse.urlsplit(self.path)
         if url.path == "/":
@@ -598,7 +613,12 @@ def main():
     p.add_argument("--no-browser", action="store_true", help="don't open a browser automatically")
     p.add_argument("--tailscale", action="store_true",
                    help="also serve to your Tailscale devices (everyone else is refused)")
+    p.add_argument("--cloud", action="store_true",
+                   help="serve on Google Cloud Run behind Identity-Aware Proxy (see deploy_gcp.sh)")
     args = p.parse_args()
+
+    if args.cloud:
+        return serve_cloud()
 
     url = f"http://127.0.0.1:{args.port}/"
     if not args.tailscale:  # already serving (e.g. the background dashboard)? Just open that one.
@@ -637,6 +657,18 @@ def main():
         print()
     finally:
         server.server_close()
+
+
+def serve_cloud():
+    """Cloud Run: listen on the port it gives, for requests that came through Google sign-in."""
+    Handler.cloud = True
+    port = int(os.environ.get("PORT", "8080"))
+    server = http.server.ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    print(f"Data in {DATA}; serving on port {port}", flush=True)
+    print(f"{len(load_runs())} runs loaded", flush=True)  # fills the caches before the first page load
+    explorer_page()
+    heatmap_page()
+    server.serve_forever()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,7 @@
+# What deploy_gcp.sh uploads to Google Cloud Build: the code only. Never your runs, settings or .env.
+*
+!Dockerfile
+!*.py
+!*.html
+!*.css
+!*.js

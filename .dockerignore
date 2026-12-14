@@ -1,0 +1,7 @@
+# What goes into the container image: the code only. Never your runs, settings or .env.
+*
+!Dockerfile
+!*.py
+!*.html
+!*.css
+!*.js

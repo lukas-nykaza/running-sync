@@ -11,11 +11,13 @@ A shoe may also have a `target`: the miles to retire it at, DEFAULT_TARGET if it
 
 import json
 import math
+import os
 import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SHOES_FILE = HERE / "shoes.json"
+DATA = Path(os.environ.get("RUNNING_DATA_DIR") or HERE).resolve()  # your runs and settings (in the cloud, a mounted bucket)
+SHOES_FILE = DATA / "shoes.json"
 DEFAULT_TARGET = 500  # miles
 _lock = threading.Lock()  # the dashboard serves requests on several threads
 
