@@ -106,9 +106,9 @@ bucket in that project, so with this option your data does leave your computer.
    gcloud auth login
    gcloud config set project YOUR_PROJECT_ID
    ```
-2. Set it up: `bash deploy_gcp.sh`. With a personal Google account, the first run stops and
-   asks you to turn on sign-in (Identity-Aware Proxy) once in the Cloud Console. Do that, then
-   run it again.
+2. Set it up: `bash deploy_gcp.sh`. With a personal Google account, sign-in (Identity-Aware
+   Proxy) also needs an OAuth client that only the Cloud Console can make: the script prints the
+   steps, ending with `bash deploy_gcp.sh --sign-in`. Until then the dashboard refuses everyone.
 3. Copy your runs, shoes and settings up once: `bash deploy_gcp.sh --copy-data`.
 4. Open the address it printed on your phone, sign in, then Share → **Add to Home Screen**.
 

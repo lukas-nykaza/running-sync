@@ -1,8 +1,9 @@
 #!/bin/bash
 # Hosts the dashboard on Google Cloud, so your phone can open it any time, wherever you are, without your Mac.
 #
-#   bash deploy_gcp.sh --copy-data   # once: copy your runs, shoes and settings from this Mac to the cloud
 #   bash deploy_gcp.sh               # set everything up, or update the code after a change
+#   bash deploy_gcp.sh --sign-in     # once, with a personal Google account: give sign-in its OAuth client
+#   bash deploy_gcp.sh --copy-data   # once: copy your runs, shoes and settings from this Mac to the cloud
 #
 # What it makes, in your current gcloud project (or PROJECT=...), in us-central1 (or REGION=...):
 #   - a private Cloud Storage bucket holding your .fit files, shoes, manual runs, wellness and caches
@@ -37,10 +38,45 @@ if [ "${1:-}" = "--copy-data" ]; then
   for dir in COROS HealthFit garmin; do
     if [ -d "$dir" ]; then gcloud storage rsync -r --no-clobber "$dir" "gs://$BUCKET/$dir"; fi
   done
-  for f in shoes.json manual_runs.json wellness.json state.json runs_cache.json tiles_cache.json heat_cache.json icon.png; do
+  for f in shoes.json manual_runs.json wellness.json state.json icon.png; do
     if [ -f "$f" ]; then gcloud storage cp --no-clobber "$f" "gs://$BUCKET/$f"; fi
   done
+  # the caches replace whatever the dashboard built before your runs arrived (an empty one)
+  for f in runs_cache.json tiles_cache.json heat_cache.json; do
+    if [ -f "$f" ]; then gcloud storage cp "$f" "gs://$BUCKET/$f"; fi
+  done
   echo "Done. From now on the cloud copy is the one that changes: see README (In the cloud)."
+  exit 0
+fi
+
+sign_in_steps() {
+  cat <<MSG
+
+One more step: Google sign-in needs an OAuth client, and with a personal Google account only the
+Cloud Console can make one. Until it has one, the dashboard refuses everyone.
+  1. Open https://console.cloud.google.com/auth/overview?project=$PROJECT and click Get started:
+     app name "Running", your email, audience External.
+  2. Audience > Test users: add $EMAIL.
+  3. Clients > Create client: type Web application, any name. Keep the page with the client ID and
+     secret open.
+  4. Run  bash deploy_gcp.sh --sign-in  and paste them when asked.
+MSG
+}
+
+if [ "${1:-}" = "--sign-in" ]; then
+  read -r -p "OAuth client ID: " CLIENT_ID
+  read -r -s -p "OAuth client secret (hidden): " CLIENT_SECRET; echo
+  [ -n "$CLIENT_ID" ] && [ -n "$CLIENT_SECRET" ] || { echo "Both are needed."; exit 1; }
+  SETTINGS="$(mktemp)"; trap 'rm -f "$SETTINGS"' EXIT
+  chmod 600 "$SETTINGS"
+  printf 'accessSettings:\n  oauthSettings:\n    clientId: "%s"\n    clientSecret: "%s"\n' "$CLIENT_ID" "$CLIENT_SECRET" > "$SETTINGS"
+  gcloud iap settings set "$SETTINGS" --project "$PROJECT" --resource-type cloud-run --region "$REGION" \
+    --service "$SERVICE" >/dev/null
+  cat <<MSG
+Saved. Last step: in the Cloud Console, open that client, add this under Authorized redirect URIs, and save:
+  https://iap.googleapis.com/v1/oauth/clientIds/$CLIENT_ID:handleRedirect
+Then open $(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format 'value(status.url)')
+MSG
   exit 0
 fi
 
@@ -48,7 +84,7 @@ echo "Project $PROJECT, region $REGION, for $EMAIL"
 
 echo "Turning on the Google Cloud services it needs..."
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
-  secretmanager.googleapis.com cloudscheduler.googleapis.com iap.googleapis.com storage.googleapis.com \
+  secretmanager.googleapis.com cloudscheduler.googleapis.com iap.googleapis.com storage.googleapis.com cloudresourcemanager.googleapis.com \
   --project "$PROJECT"
 
 if ! gcloud storage buckets describe "gs://$BUCKET" >/dev/null 2>&1; then
@@ -78,11 +114,11 @@ else
   echo "No Intervals.icu key in .env: the hourly sync is skipped until you add one and run this again."
 fi
 
-# Settings the dashboard reads; @ separates them, so a place like "Town, ST" keeps its comma
-ENV_VARS="^@^ALLOWED_EMAIL=$EMAIL"
+# Settings the dashboard reads; | separates them (an email has @), so a place like "Town, ST" keeps its comma
+ENV_VARS="^|^ALLOWED_EMAIL=$EMAIL"
 for name in DASHBOARD_PLACE DASHBOARD_NAME; do
   value="$(env_value $name)"
-  if [ -n "$value" ]; then ENV_VARS="$ENV_VARS@$name=$value"; fi
+  if [ -n "$value" ]; then ENV_VARS="$ENV_VARS|$name=$value"; fi
 done
 VOLUME=(--add-volume "name=data,type=cloud-storage,bucket=$BUCKET,mount-options=implicit-dirs"
         --add-volume-mount "volume=data,mount-path=/data")
@@ -136,6 +172,7 @@ if gcloud secrets describe "$SECRET" --project "$PROJECT" >/dev/null 2>&1; then
 fi
 
 URL="$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format 'value(status.url)')"
+if curl -s "$URL/" | grep -q "OAuth client"; then sign_in_steps; fi
 echo
 echo "Your dashboard: $URL"
 echo "Open it on your phone, sign in with $EMAIL, then Share > Add to Home Screen."
