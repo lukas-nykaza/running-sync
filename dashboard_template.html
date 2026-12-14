@@ -8,26 +8,26 @@
 /* ---------- hero ---------- */
 .hero { position: relative; display: grid; grid-template-columns: 1.35fr 1fr; gap: var(--space-3); margin-top: var(--space-8); }
 .hero .card { min-width: 0; }
-.big { font-family: var(--display); font-weight: 800; font-size: 76px; line-height: .95; letter-spacing: -.02em;
+.big { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 76px; line-height: .95; letter-spacing: -.02em;
   font-variant-numeric: tabular-nums; margin-top: var(--space-1); }
 .big small { font-size: 26px; font-weight: 600; color: var(--ink-muted); margin-left: 6px; letter-spacing: 0; }
 .globe { margin-top: 18px; }
 .globe-track { position: relative; height: 14px; border-radius: var(--radius-pill); background: var(--surface-2); overflow: hidden; }
-.globe-fill { position: absolute; inset: 0 auto 0 0; background: var(--accent-1); border-radius: var(--radius-pill); }
+.globe-fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: var(--radius-pill); }
 .globe-dots { position: absolute; inset: 0; opacity: .55;
   background-image: radial-gradient(circle, var(--ground) 1.6px, transparent 2px); background-size: 14px 14px; }
 .globe-cap { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-2); font-size: 14px; }
 .hero .label { color: var(--ink-muted); font-size: 14px; }
 .year { display: flex; flex-direction: column; justify-content: center; }
-.year .yr { font-family: var(--display); font-weight: 800; font-size: 54px; line-height: 1; font-variant-numeric: tabular-nums; margin-top: var(--space-1); }
+.year .yr { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 54px; line-height: 1; font-variant-numeric: tabular-nums; margin-top: var(--space-1); }
 .year .yr small { font-size: 22px; font-weight: 600; color: var(--ink-muted); }
 .year .note { color: var(--ink-muted); font-size: 13px; margin-top: 10px; }
 .chip { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: var(--radius-pill); font-weight: 700; font-size: 14px;
   background: var(--surface-2); color: var(--ink); }
-.chip.up { background: var(--accent-3); color: var(--on-accent); }
-.ring { position: absolute; right: 22px; top: 22px; width: 104px; height: 104px; border: 2.5px dashed var(--accent-2); border-radius: 50%;
-  display: grid; place-items: center; text-align: center; transform: rotate(-12deg); color: var(--accent-2);
-  font-family: var(--display); font-weight: 700; font-size: 14px; line-height: 1.1; }
+.chip.up { background: var(--good); color: var(--accent-ink); }
+.ring { position: absolute; right: 22px; top: 22px; width: 104px; height: 104px; border: 2.5px dashed var(--highlight); border-radius: 50%;
+  display: grid; place-items: center; text-align: center; transform: rotate(-12deg); color: var(--highlight-text);
+  font-family: var(--font-display); font-weight: var(--display-weight); font-size: 14px; line-height: 1.1; }
 
 /* ---------- charts ---------- */
 .card .hint { color: var(--ink-muted); font-size: 13px; margin: var(--space-2) 0 0; }
@@ -35,41 +35,41 @@
 .custom[hidden] { display: none; }
 .custom label { color: var(--ink-muted); font-size: 14px; }
 .custom input, .custom select { margin-left: 6px; }
-.chart .bar { fill: var(--accent-1); }
-.chart .bar.peak { fill: var(--accent-2); }
-.chart .bar.cross { fill: var(--accent-4); }
+.chart .bar { fill: var(--bar); }
+.chart .bar.peak { fill: var(--bar-best); }
+.chart .bar.cross { fill: var(--cross); }
 .chart .bar.active { opacity: .75; }
 .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; color: var(--ink-muted); font-size: 13px; margin: var(--space-2) 0 0; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .chart text.cap { font-weight: 700; stroke: var(--surface); stroke-width: 3px; paint-order: stroke; }
-.chart text.cap.peak { fill: var(--accent-2); }
-.chart .flag rect { fill: var(--accent-2); }
-.chart .flag text { fill: var(--on-accent); font-size: 11px; font-weight: 800; letter-spacing: .04em; }
-.chart .avg { stroke: var(--accent-3); stroke-width: 2; stroke-dasharray: 7 5; }
-.chart text.avg-label { fill: var(--accent-3); stroke: var(--surface); stroke-width: 4px; paint-order: stroke; font-weight: 700; }
+.chart text.cap.peak { fill: var(--highlight-text); }
+.chart .flag rect { fill: var(--highlight); }
+.chart .flag text { fill: var(--highlight-ink); font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+.chart .avg { stroke: var(--good); stroke-width: 2; stroke-dasharray: 7 5; }
+.chart text.avg-label { fill: var(--good-text); stroke: var(--surface); stroke-width: 4px; paint-order: stroke; font-weight: 700; }
 details table { max-width: 520px; margin-top: 10px; }
 
 /* ---------- base camp ---------- */
 .camp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
 .camp h3 a { color: inherit; text-decoration: none; }
-.camp h3 a:hover { color: var(--accent-2); }
+.camp h3 a:hover { color: var(--highlight-text); }
 .shoe + .shoe { margin-top: var(--space-3); }
 .shoe-top { display: flex; justify-content: space-between; gap: var(--space-2); font-size: 14px; font-weight: 600; }
 .shoe-top span:first-child { overflow-wrap: anywhere; }
 .shoe-top span:last-child { color: var(--ink-muted); font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.shoe-top b { color: var(--warn); font-weight: 700; }
+.shoe-top b { color: var(--warn-text); font-weight: 700; }
 .explored { display: flex; gap: 18px; align-items: center; }
 .tile-grid { display: grid; gap: 3px; width: 90px; height: 90px; flex: none; }
-.tile-grid i { border-radius: 2px; background: var(--accent-4); display: block; }
-.explored b { font-family: var(--display); font-size: 30px; display: block; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile-grid i { border-radius: 2px; background: var(--tile); display: block; }
+.explored b { font-family: var(--font-display); font-size: 30px; display: block; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .explored span { color: var(--ink-muted); font-size: 14px; }
 .report { display: grid; gap: 10px; }
 .report div { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-muted); }
-.report b { font-family: var(--display); font-size: 22px; color: var(--ink); margin-right: 6px; font-variant-numeric: tabular-nums; }
+.report b { font-family: var(--font-display); font-size: 22px; color: var(--ink); margin-right: 6px; font-variant-numeric: tabular-nums; }
 .report em { font-style: normal; font-weight: 700; }
-.report em.good { color: var(--accent-3); }
-.report em.warn { color: var(--warn); }
+.report em.good { color: var(--good-text); }
+.report em.warn { color: var(--warn-text); }
 
 /* ---------- runs ---------- */
 #runs .card { padding: 0; }
@@ -86,23 +86,23 @@ details table { max-width: 520px; margin-top: 10px; }
 .log-form input { font-size: 16px; padding: 7px 10px; background: var(--ground); }
 .log-form .wide, .log-form .buttons { grid-column: 1 / -1; }
 .log-form .buttons { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
-.log-form .message { color: var(--warn); font-size: 14px; }
+.log-form .message { color: var(--warn-text); font-size: 14px; }
 .entries { list-style: none; margin: 0; padding: 0; }
 .entry { display: grid; grid-template-columns: 76px 54px minmax(0, 1fr) auto; gap: 14px; align-items: center;
   padding: 14px 22px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .entry:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
-.dt { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
-.dt small { display: block; font-family: var(--text); font-size: 12px; font-weight: 500; color: var(--ink-muted); margin-top: var(--space-1); }
+.dt { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
+.dt small { display: block; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--ink-muted); margin-top: var(--space-1); }
 .squig { width: 54px; height: 34px; display: block; }
-.squig path { fill: none; stroke: var(--accent-4); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.squig path { fill: none; stroke: var(--tile); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .squig.none path { stroke: var(--line); stroke-dasharray: 2 6; }
 .what { font-size: 15px; min-width: 0; }
 .what small { display: block; color: var(--ink-muted); font-size: 13px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .tag { font-size: 11px; color: var(--ink-muted); border: 1px solid var(--line); border-radius: var(--radius-pill);
   padding: 0 6px; margin-left: 6px; vertical-align: 1px; }
-.tag.cross { color: var(--accent-4); border-color: var(--accent-4); }
-.dist.cross { color: var(--accent-4); }
-.dist { font-family: var(--display); font-weight: 700; font-size: 24px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag.cross { color: var(--cross-text); border-color: var(--cross); }
+.dist.cross { color: var(--cross-text); }
+.dist { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 24px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dist small { font-size: 13px; color: var(--ink-muted); font-weight: 600; }
 .pager { display: flex; gap: var(--space-1); flex-wrap: wrap; align-items: center; justify-content: center; padding: 14px 22px; border-top: 1px solid var(--line); }
 .pager button { min-width: 38px; padding: 6px 10px; }
@@ -135,13 +135,14 @@ details table { max-width: 520px; margin-top: 10px; }
   .pager { padding: var(--space-3) var(--space-2); }
 }
 </style>
+<link rel="stylesheet" href="/home.css">
+<script src="/home.js"></script>
 </head>
 <body>
 <main>
   <header class="page-head">
     <!--TOPO-->
-    <div class="eyebrow" id="eyebrow"></div>
-    <h1>The trail log</h1>
+    <div class="brand" id="brand"><h1>Running</h1></div>
     <!--MARKERS-->
   </header>
 
@@ -157,6 +158,7 @@ details table { max-width: 520px; margin-top: 10px; }
       <div class="tooltip" role="status"></div>
       <p class="hint">Weeks run Monday to Sunday. Hover a bar, or click the chart and use the arrow keys.</p>
     </div>
+    <div class="week-side" id="week-side"></div>
     <details>
       <summary>Show weeks as table</summary>
       <table>
@@ -166,11 +168,7 @@ details table { max-width: 520px; margin-top: 10px; }
     </details>
   </section>
 
-  <section id="camp">
-    <h2>Base camp</h2>
-    <p class="lede">Gear, ground covered, and how you slept.</p>
-    <div class="camp" id="camp-cards"></div>
-  </section>
+  <section class="home-bottom" id="home-bottom"></section>
 
   <section id="month">
     <h2>Miles per month</h2>
@@ -211,7 +209,7 @@ details table { max-width: 520px; margin-top: 10px; }
   </section>
 
   <section id="runs">
-    <h2>Recent entries</h2>
+    <h2 id="runs-title">Every entry</h2>
     <p class="sub">Newest first. Tap one to open its map.</p>
     <div class="card">
       <div class="runs-bar">
@@ -311,31 +309,34 @@ function save(key, value) { try { localStorage.setItem(key, value); } catch (e) 
 function columnChart(svg, opts) {
   const tooltip = svg.nextElementSibling;
   const chart = { items: [], active: -1 };
-  const m = { top: 48, right: 8, bottom: 26, left: 44 };  // room above for the peak flag and its value
 
-  chart.render = (items, marks) => {
+  // look: how the active theme draws bars (home.js). Without an axis, every bar must carry its value:
+  // if they don't fit, render again with the axis.
+  chart.render = (items, marks, withAxis) => {
     if (items) { chart.items = items; chart.marks = marks; }
-    const data = chart.items, { peak, now, avg } = chart.marks;
+    const data = chart.items, { peak, now } = chart.marks, look = chartLook();
+    const avg = look.avg ? chart.marks.avg : 0, axis = look.axis || withAxis || !opts.capLabels;
+    const m = chart.m = { top: look.mark ? 64 : 48, right: 8, bottom: 26, left: axis ? 44 : 8 };
     const center = typeof opts.centerTicks === "function" ? opts.centerTicks(data) : opts.centerTicks;
     svg.replaceChildren();
     const width = svg.clientWidth, height = svg.clientHeight;
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     const w = width - m.left - m.right, h = height - m.top - m.bottom;
     const max = Math.max(...data.map(d => d.miles), avg, 1);
-    const step = niceStep(max, 5), top = Math.ceil(max / step) * step;
+    const step = niceStep(max, 5), top = axis ? Math.ceil(max / step) * step : max;
     const y = v => m.top + h - (v / top) * h;
     const band = w / data.length;
     chart.band = band;
 
     // in-progress bars are hatched, so a part-finished week doesn't read as a bad one
     const defs = el("defs", {}, svg);
-    for (const [kind, color] of [["now", "--accent-1"], ["peak", "--accent-2"], ["cross", "--accent-4"]]) {
+    for (const [kind, color] of [["now", look.hatch || "--bar"], ["peak", look.hatch || "--bar-best"], ["cross", "--cross"]]) {
       const hatch = el("pattern", { id: `${svg.dataset.id}-${kind}`, width: 8, height: 8,
         patternUnits: "userSpaceOnUse", patternTransform: "rotate(135)" }, defs);
       el("rect", { width: 4, height: 8, fill: `var(${color})` }, hatch);
     }
 
-    for (let v = 0; v <= top + 1e-9; v += step) {
+    for (let v = 0; axis && v <= top + 1e-9; v += step) {
       if (v > 0) el("line", { class: "grid", x1: m.left, x2: width - m.right, y1: y(v), y2: y(v) }, svg);
       el("text", { x: m.left - 8, y: y(v) + 4, "text-anchor": "end" }, svg).textContent =
         v >= 1000 ? `${+(v / 1000).toFixed(1)}K` : +v.toFixed(1);
@@ -354,18 +355,44 @@ function columnChart(svg, opts) {
     });
 
     const gap = band > 24 ? band * 0.2 : Math.min(2, band * 0.3), barW = Math.min(opts.maxBar || 72, band - gap);
+    // blocks (Arcade): 1 block = unit miles, at most about 22 blocks to the tallest bar
+    const unit = chart.blockUnit = look.shape === "blocks" ? [5, 10, 25, 50, 100, 250, 500, 1000].find(u => max / u <= 22) || 2500 : 0;
+    const topPath = (x, t, w, bottom, r) =>
+      `M${x},${bottom}V${t + r}Q${x},${t} ${x + r},${t}H${x + w - r}Q${x + w},${t} ${x + w},${t + r}V${bottom}Z`;
+    const MONTH_FILLS = ["--cat-1", "--cat-2", "--cat-3"];
     data.forEach((d, i) => {
       const x = m.left + i * band + (band - barW) / 2;
       const t = y(d.miles), bh = m.top + h - t;
       el("rect", { x: m.left + i * band, y: m.top, width: band, height: h, fill: "transparent", "data-i": i }, svg);
-      if (bh > 0) {
-        const r = Math.min(10, barW / 2, bh), isPeak = d === peak, inProgress = d === now;
-        const bar = el("path", { class: "bar" + (isPeak ? " peak" : "") + (i === chart.active ? " active" : ""),
-          "data-i": i, "pointer-events": "none",
-          d: `M${x},${t + bh}V${t + r}Q${x},${t} ${x + r},${t}H${x + barW - r}Q${x + barW},${t} ${x + barW},${t + r}V${t + bh}Z` }, svg);
+      const isPeak = d === peak, inProgress = d === now, active = i === chart.active ? " active" : "";
+      const cls = "bar" + (isPeak ? " peak" : "") + active;
+      if (unit && d.miles > 0) {  // a stack of blocks; cross training's share on top in its own colour
+        const n = Math.max(1, Math.round(d.miles / unit)), crossN = Math.round(d.cross / unit), bhU = h * unit / top;
+        const pad = bhU > 6 ? 2 : bhU > 3 ? 1 : 0;
+        for (let k = 0; k < n; k++) {
+          el("rect", { class: (k >= n - crossN ? "bar cross" + active : cls) + (inProgress ? " now-block" : ""), "data-i": i,
+            "pointer-events": "none", x, y: m.top + h - (k + 1) * bhU + pad / 2, width: barW, height: Math.max(1, bhU - pad), rx: 1 }, svg);
+        }
+      } else if (bh > 0) {
+        const pill = look.shape === "pill";
+        const r = pill ? Math.min(barW / 2, bh / 2) : Math.min(look.radius, barW / 2, bh);
+        if (look.offset && barW >= 8 && !inProgress) {  // Riso: a misregistered second ink, up and to the right
+          el("rect", { class: "offset" + (isPeak ? " peak" : ""), x: x + 4, y: t - 4, width: barW, height: bh, "pointer-events": "none" }, svg);
+        }
+        const bar = pill
+          ? el("rect", { class: cls, "data-i": i, "pointer-events": "none", x, y: t, width: barW, height: bh, rx: r }, svg)
+          : el("path", { class: cls, "data-i": i, "pointer-events": "none", d: topPath(x, t, barW, t + bh, r) }, svg);
+        if (look.monthColors) bar.style.fill = `var(${MONTH_FILLS[(opts.colorKey ? opts.colorKey(d) : d.date.getMonth()) % 3]})`;
         if (inProgress && barW >= 12) {
-          bar.style.fill = `url(#${svg.dataset.id}-${isPeak ? "peak" : "now"})`;
-          bar.style.stroke = `var(${isPeak ? "--accent-2" : "--accent-1"})`;
+          if (look.now === "dashed") {
+            bar.style.fill = "transparent";
+            bar.style.stroke = `var(${look.nowStroke || "--bar-best"})`;
+            bar.style.strokeDasharray = "5 4";
+          } else {
+            bar.style.fill = `url(#${svg.dataset.id}-${isPeak ? "peak" : "now"})`;
+            bar.style.stroke = `var(${look.hatch || (isPeak ? "--bar-best" : "--bar")})`;
+            if (pill) bar.style.stroke = "var(--ink)";
+          }
           bar.style.strokeWidth = 2;
         } else if (inProgress) {
           bar.style.opacity = 0.55;  // too narrow to hatch
@@ -374,11 +401,11 @@ function columnChart(svg, opts) {
         const ch = Math.min(bh, (d.cross / top) * h);
         if (ch > 0.5) {
           const cr = Math.min(r, ch), bottom = t + ch;
-          const cross = el("path", { class: "bar cross" + (i === chart.active ? " active" : ""), "data-i": i, "pointer-events": "none",
-            d: `M${x},${bottom}V${t + cr}Q${x},${t} ${x + cr},${t}H${x + barW - cr}Q${x + barW},${t} ${x + barW},${t + cr}V${bottom}Z` }, svg);
+          const cross = el("path", { class: "bar cross" + active, "data-i": i, "pointer-events": "none",
+            d: topPath(x, t, barW, bottom, cr) }, svg);
           if (inProgress && barW >= 12) {
             cross.style.fill = `url(#${svg.dataset.id}-cross)`;
-            cross.style.stroke = "var(--accent-4)";
+            cross.style.stroke = "var(--cross)";
             cross.style.strokeWidth = 2;
           } else if (inProgress) {
             cross.style.opacity = 0.55;
@@ -386,14 +413,18 @@ function columnChart(svg, opts) {
         }
       }
       if (opts.capLabels && d.miles > 0) {
-        const cap = el("text", { x: x + barW / 2, y: t - 6, "text-anchor": "middle", "pointer-events": "none",
-          class: "cap" + (d === peak ? " peak" : "") }, svg);
+        const inside = look.shape === "pill" && bh > 30 && barW >= 24;  // Sunrise writes the value inside the pill
+        const cap = el("text", { x: x + barW / 2, y: inside ? t + 19 : t - 6, "text-anchor": "middle", "pointer-events": "none",
+          class: "cap" + (d === peak ? " peak" : "") + (inside ? " inside" : "") }, svg);
         cap.textContent = (opts.capFmt || fmtWhole)(d.miles);
       }
     });
     // all the values or none: if one doesn't fit its bar, the tooltip and table carry them
     const caps = [...svg.querySelectorAll(".cap")];
-    if (caps.some(c => c.getComputedTextLength() > band - 4)) caps.forEach(c => c.remove());
+    if (caps.some(c => c.getComputedTextLength() > band - 4)) {
+      if (!axis) return chart.render(null, null, true);
+      caps.forEach(c => c.remove());
+    }
     el("line", { class: "baseline", x1: m.left, x2: width - m.right, y1: m.top + h, y2: m.top + h }, svg);
 
     if (avg > 0) {
@@ -403,12 +434,19 @@ function columnChart(svg, opts) {
       svg.append(...svg.querySelectorAll(".cap"));  // values stay readable where the line crosses them
     }
 
-    if (peak?.miles > 0) {  // the flag sits above the value, kept inside the chart at the edges
+    if (peak?.miles > 0 && look.mark) {  // a crown (Arcade) or star (Sunrise) over the best bar
+      const i = data.indexOf(peak), cx = m.left + (i + 0.5) * band, capped = svg.querySelector(".cap.peak:not(.inside)");
+      const top = y(peak.miles) - (capped ? 22 : 4) - 22;
+      const shape = look.mark === "crown" ? "M2 16 L2 6 L7 10 L11 3 L15 10 L20 6 L20 16 Z"
+        : "M11 1 L13.6 8 L21 8.2 L15.2 12.8 L17.3 20 L11 15.8 L4.7 20 L6.8 12.8 L1 8.2 L8.4 8 Z";
+      el("path", { class: "mark", d: shape, transform: `translate(${cx - 11},${top})`, "pointer-events": "none" }, svg);
+    }
+    if (peak?.miles > 0 && look.flag) {  // the flag sits above the value, kept inside the chart at the edges
       const i = data.indexOf(peak), cx = m.left + (i + 0.5) * band;
       const capped = svg.querySelector(".cap.peak");
       const flag = el("g", { class: "flag", "pointer-events": "none" }, svg);
       const text = el("text", { "text-anchor": "middle" }, flag);
-      text.textContent = opts.peakLabel;
+      text.textContent = look.flagText || opts.peakLabel;
       const fw = text.getComputedTextLength() + 16, fh = 20;
       const fx = Math.max(m.left, Math.min(cx - fw / 2, width - m.right - fw)), fy = y(peak.miles) - (capped ? 44 : 26);
       flag.insertBefore(el("rect", { x: fx, y: fy, width: fw, height: fh, rx: 4 }, flag), text);
@@ -430,7 +468,7 @@ function columnChart(svg, opts) {
     );
     // position within the card (SVG elements have no offsetLeft/offsetTop, so measure on screen)
     const box = svg.getBoundingClientRect(), cardBox = svg.parentElement.getBoundingClientRect();
-    const cx = box.left - cardBox.left + m.left + (i + 0.5) * chart.band;
+    const cx = box.left - cardBox.left + chart.m.left + (i + 0.5) * chart.band;
     const tw = tooltip.offsetWidth;
     tooltip.style.left = Math.max(8, Math.min(cx - tw / 2, cardBox.width - tw - 8)) + "px";
     tooltip.style.top = box.top - cardBox.top + 4 + "px";
@@ -472,10 +510,10 @@ function timeTick(yearsAfter) {
 }
 
 const GLYPHS = {
-  now: ["--accent-1", "M11 2 L20 18 L2 18 Z"],
-  recent: ["--accent-3", "M2 14 Q 6 4, 11 12 T 20 8"],
-  peak: ["--accent-2", "M5 20 L5 3 L18 7 L5 11"],
-  total: ["--accent-4", "M3 3 H19 V19 H3 Z M3 11 H19 M11 3 V19"],
+  now: ["--accent", "M11 2 L20 18 L2 18 Z"],
+  recent: ["--good", "M2 14 Q 6 4, 11 12 T 20 8"],
+  peak: ["--highlight", "M5 20 L5 3 L18 7 L5 11"],
+  total: ["--tile", "M3 3 H19 V19 H3 Z M3 11 H19 M11 3 V19"],
 };
 function glyph(kind) {
   const [color, d] = GLYPHS[kind], svg = document.createElementNS(NS, "svg");
@@ -498,7 +536,8 @@ const SECTIONS = [
     since: d => fmtDate(d.date, false), recent: [4, "4-week average", "the 4 full weeks before this one"],
     lede: "The dashed line is your 4-week average.", avgLine: true,
     chart: { tick: (d, i, prev, data) => data.length > 16 ? timeTick(120)(d, i, prev, data)
-               : d === WEEKS[WEEKS.length - 1] ? "This wk" : fmtDate(d.date, false),
+               : d === WEEKS[WEEKS.length - 1] ? chartLook().nowLabel
+               : chartLook().tick === "slash" ? `${d.date.getMonth() + 1}/${d.date.getDate()}` : fmtDate(d.date, false),
              centerTicks: data => data.length <= 16, title: d => `Week of ${fmtDate(d.date)}`,
              capLabels: true, capFmt: fmtMiles, peakLabel: "PEAK WEEK" } },
   { id: "month", rows: MONTHS, unit: "month", store: "monthRange", initial: 24,
@@ -511,7 +550,7 @@ const SECTIONS = [
     label: d => String(d.date.getFullYear()), rangeLabel: (a, b) => `${a.date.getFullYear()} – ${b.date.getFullYear()}`,
     since: d => fmtDate(d.date, false), recent: [1, "Last year", "the full year before this one"],
     chart: { tick: d => String(d.date.getFullYear()), title: d => String(d.date.getFullYear()),
-             capLabels: true, centerTicks: true, peakLabel: "PEAK YEAR" } },
+             capLabels: true, centerTicks: true, peakLabel: "PEAK YEAR", colorKey: d => d.date.getFullYear() } },
 ];
 
 for (const s of SECTIONS) {
@@ -523,7 +562,7 @@ for (const s of SECTIONS) {
   if (RUNS.some(r => r.cross)) {
     const key = (color, text) => { const sw = html("i"); sw.style.background = `var(${color})`; return html("span", {}, sw, text); };
     root.querySelector(".hint").before(html("div", { className: "legend" },
-      key("--accent-1", "Running"), key("--accent-4", "Cross training (time − 10 min at 7:30/mi)")));
+      key("--bar", "Running"), key("--cross", "Cross training (time − 10 min at 7:30/mi)")));
   }
   s.chartObj = columnChart(svg, s.chart);
   const filters = root.querySelector(".filters");
@@ -592,7 +631,7 @@ function renderSection(s) {
   const shown = s.shown = s.range === -1 ? customRows(s) : s.range > 0 ? rows.slice(-s.range) : rows;
   s.custom.hidden = s.range !== -1;
   s.buttons.forEach((b, i) => b.setAttribute("aria-pressed", s.ranges[i][0] === s.range));
-  root.querySelector(".sub").textContent = s.rangeLabel(shown[0], shown[shown.length - 1]) + (s.lede ? `. ${s.lede}` : "");
+  root.querySelector(".sub").textContent = s.rangeLabel(shown[0], shown[shown.length - 1]) + (s.lede && chartLook().avg ? `. ${s.lede}` : "");
 
   const now = rows[rows.length - 1];
   const [n, recentLabel, recentNote] = s.recent;
@@ -613,16 +652,16 @@ function renderSection(s) {
   root.querySelector("tbody").replaceChildren(...[...shown].reverse().map(d => html("tr", {},
     html("td", { textContent: s.label(d) }), html("td", { textContent: fmtMiles(d.miles) }),
     html("td", { textContent: d.runs }), html("td", { textContent: d.runs ? fmtTime(d.seconds) : "–" }))));
+  if (s.id === "week") {  // the home screen's cards follow the weekly range; a problem there leaves the charts alone
+    try { renderHome(); } catch (err) { console.error(err); }
+  }
 }
 
 // ---------- hero: every mile, and this year ----------
 const EARTH_MILES = 24901;
 
-function renderHero() {
-  document.getElementById("eyebrow").textContent =
-    new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) +
-    (DATA.place ? ` · ${DATA.place}` : "");
-
+// Trailhead's two hero cards (home.js places them)
+function heroCards() {
   const miles = sum(RUNS, "miles"), share = miles / EARTH_MILES * 100, left = EARTH_MILES - Math.round(miles);
   const fill = html("div", { className: "globe-fill" });
   fill.style.width = `${Math.min(100, share)}%`;
@@ -648,10 +687,10 @@ function renderHero() {
     const ring = html("div", { className: "ring" }, "BEST", html("br"), "YEAR", html("br"), "EVER");
     year.append(ring);
   }
-  document.getElementById("hero").replaceChildren(lifetime, year);
+  return [lifetime, year];
 }
 
-// ---------- base camp: shoes, explorer tiles and last night ----------
+// ---------- base camp: shoes, explorer tiles and last night (Trailhead's home uses these) ----------
 const RETIRE_AT = 0.9;  // share of a shoe's target miles where "retire soon" starts
 
 const campTitle = (text, href) => html("h3", {}, html("a", { href, textContent: `${text} →` }));
@@ -661,7 +700,7 @@ function shoeRow(s) {
   const retiring = share >= RETIRE_AT;
   const bar = html("i");
   bar.style.width = `${Math.min(100, share * 100)}%`;
-  bar.style.background = retiring ? "var(--warn)" : share >= 0.5 ? "var(--accent-1)" : "var(--accent-3)";
+  bar.style.background = retiring ? "var(--warn)" : share >= 0.5 ? "var(--accent)" : "var(--good)";
   const miles = html("span", { textContent: `${fmtMiles(s.miles)} mi` });
   if (retiring) miles.append(" · ", html("b", { textContent: "retire soon" }));
   return html("div", { className: "shoe" },
@@ -689,21 +728,12 @@ function campTile(night, text, value, words) {
 function reportCard(c) {
   const newest = [c.hrv, c.restingHR, c.sleep].filter(Boolean).map(n => n.date).sort().pop();
   const when = newest === iso(new Date()) ? "last night" : `night before ${fmtDate(new Date(newest + "T00:00:00"), false)}`;
-  return html("div", { className: "card" }, campTitle("Camp report", "/wellness"),
-    html("p", { className: "lede", textContent: `Latest numbers, ${when}` }),
+  return html("div", { className: "card camp-report" }, campTitle(`Camp report · ${when}`, "/wellness"),
     html("div", { className: "report" },
       campTile(c.hrv, "HRV", c.hrv && `${Math.round(c.hrv.value)} ms`),
       campTile(c.restingHR, "Resting HR", c.restingHR && `${Math.round(c.restingHR.value)} bpm`),
       campTile(c.sleep, "Sleep", c.sleep && fmtTime(c.sleep.value),
                c.sleep?.avg ? `Sleep · avg ${fmtTime(c.sleep.avg)}` : "Sleep")));
-}
-
-function renderCamp() {
-  const shoes = [...DATA.shoes.shoes].sort((a, b) => b.miles - a.miles);
-  const tread = html("div", { className: "card" }, campTitle("Tread left", "/shoes"),
-    ...(shoes.length ? shoes.map(shoeRow) : [html("p", { className: "lede", textContent: "No shoes yet." })]));
-  document.getElementById("camp-cards").replaceChildren(tread,
-    ...(DATA.explorer ? [explorerCard(DATA.explorer)] : []), ...(DATA.camp ? [reportCard(DATA.camp)] : []));
 }
 
 // ---------- runs list, in pages ----------
@@ -740,7 +770,7 @@ async function loadThumbs(slice) {
     if (!found) return;  // the map link still works; the row just has no thumbnail
     for (const f of missing) THUMBS.set(f, found[f] || "");
   }
-  for (const svg of document.querySelectorAll("#run-rows .squig")) {  // whichever page is showing now
+  for (const svg of document.querySelectorAll(".squig[data-file]")) {  // whichever runs are showing now
     const route = THUMBS.get(svg.dataset.file);
     svg.classList.toggle("none", !route);
     svg.replaceChildren();
@@ -748,30 +778,32 @@ async function loadThumbs(slice) {
   }
 }
 
+function entryItem(r) {
+  const [hh, mm] = r.time.split(":").map(Number);
+  const weekday = r.day.toLocaleDateString("en-US", { weekday: "short" });
+  const clock = new Date(2000, 0, 1, hh, mm).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  // earlier years say which, since the list goes back to the first run
+  const month = r.day.toLocaleDateString("en-US", { month: "short" });
+  const stamp = r.day.getFullYear() === new Date().getFullYear() ? month : `${month} ’${String(r.day.getFullYear()).slice(2)}`;
+  const shoe = SHOE_NAMES[SHOE_OF[r.file]];
+  const facts = r.cross ? `${fmtDuration(r.seconds)} · counted at 7:30 /mi`
+    : [fmtPace(r.seconds, r.miles), fmtDuration(r.seconds), ...(shoe ? [shoe] : [])].join(" · ");
+  return html("li", {}, html("a", { className: "entry", href: `/run?f=${encodeURIComponent(r.file)}`,
+                                   title: `${weekday} ${fmtDate(r.day)}, ${clock}` },
+    html("div", { className: "dt", textContent: r.day.getDate() }, html("small", {}, html("span", { textContent: stamp }),
+      html("span", { className: "dot", textContent: " · " }), html("span", { textContent: weekday }))),
+    routeThumb(r.file),
+    html("div", { className: "what" }, `${entryName(r, hh)} · ${clock}`,
+      ...(r.cross ? [html("span", { className: "tag cross", textContent: "Cross training" })]
+        : r.manual ? [html("span", { className: "tag", textContent: "Manual" })] : []),
+      html("small", { textContent: facts })),
+    html("div", { className: "dist" + (r.cross ? " cross" : ""), textContent: `${fmtMiles(r.miles)} ` }, html("small", { textContent: "mi" }))));
+}
+
 function renderRuns(scroll, keepJump) {
   const body = document.getElementById("run-rows");
   const first = page * PAGE_SIZE, slice = NEWEST.slice(first, first + PAGE_SIZE);
-  body.replaceChildren(...slice.map(r => {
-    const [hh, mm] = r.time.split(":").map(Number);
-    const weekday = r.day.toLocaleDateString("en-US", { weekday: "short" });
-    const clock = new Date(2000, 0, 1, hh, mm).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-    // earlier years say which, since the list goes back to the first run
-    const month = r.day.toLocaleDateString("en-US", { month: "short" });
-    const stamp = r.day.getFullYear() === new Date().getFullYear() ? month : `${month} ’${String(r.day.getFullYear()).slice(2)}`;
-    const shoe = SHOE_NAMES[SHOE_OF[r.file]];
-    const facts = r.cross ? `${fmtDuration(r.seconds)} · counted at 7:30 /mi`
-      : [fmtPace(r.seconds, r.miles), fmtDuration(r.seconds), ...(shoe ? [shoe] : [])].join(" · ");
-    return html("li", {}, html("a", { className: "entry", href: `/run?f=${encodeURIComponent(r.file)}`,
-                                     title: `${weekday} ${fmtDate(r.day)}, ${clock}` },
-      html("div", { className: "dt", textContent: r.day.getDate() }, html("small", {}, html("span", { textContent: stamp }),
-        html("span", { className: "dot", textContent: " · " }), html("span", { textContent: weekday }))),
-      routeThumb(r.file),
-      html("div", { className: "what" }, `${entryName(r, hh)} · ${clock}`,
-        ...(r.cross ? [html("span", { className: "tag cross", textContent: "Cross training" })]
-          : r.manual ? [html("span", { className: "tag", textContent: "Manual" })] : []),
-        html("small", { textContent: facts })),
-      html("div", { className: "dist" + (r.cross ? " cross" : ""), textContent: `${fmtMiles(r.miles)} ` }, html("small", { textContent: "mi" }))));
-  }));
+  body.replaceChildren(...slice.map(entryItem));
   loadThumbs(slice);
   const newest = slice[0], oldest = slice[slice.length - 1];
   document.getElementById("run-count").textContent =
@@ -893,10 +925,9 @@ logForm.addEventListener("submit", async e => {
   } catch (err) { logField("message").textContent = err.message; }
 });
 if (DATA.phone) document.getElementById("footer").append(html("br"), `On your phone (with Tailscale on): ${DATA.phone}`);
-renderHero();
-SECTIONS.forEach(renderSection);
-renderCamp();
+SECTIONS.forEach(renderSection);  // the weekly section also draws the home screen (home.js)
 renderRuns(false);
+window.addEventListener("themechange", () => SECTIONS.forEach(renderSection));
 // Leaving for a run's map: remember the page and scroll position for the way back
 document.getElementById("run-rows").addEventListener("click", e => {
   if (!e.target.closest("a")) return;

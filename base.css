@@ -1,0 +1,211 @@
+/* The pieces every page shares, styled with the theme variables in themes.css (the active theme is
+   data-theme on <html>). Served at /base.css after /themes.css, and linked before each page's own <style>,
+   so a page can still adjust anything here. */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 6px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+  --card-pad: var(--space-6);
+}
+
+/* App roles on top of themes.css. These defaults have no specificity, so a theme block below wins. */
+:where(:root) {
+  color-scheme: light;
+  --link: var(--accent);  /* Links and the back link. */
+  --highlight-text: var(--highlight);  /* Highlight colour when it's text (eyebrows, the peak label). */
+  --good-text: var(--good);
+  --warn-text: var(--warn);
+  --tile: var(--cat-4);  /* Explorer tiles, route lines and the run-list squiggles. */
+  --tile-square: var(--accent);  /* The explorer's biggest square. */
+  --cross: var(--cat-2);  /* Cross training in charts and tags. */
+  --cross-text: var(--cross);
+  --heat-1: var(--accent);  /* Heatmap on dark maps, quiet to busy. Hex only: the page parses them. */
+  --heat-2: var(--highlight);
+  --display-weight: 700;  /* Single-weight display fonts use 400, so they aren't faux-bolded. */
+  --display-style: normal;
+}
+[data-theme="paper"] { --display-weight: 400; --cross-text: #9a4a1f; --heat-1: #8fa3f0; --heat-2: #e4e9ff; }
+[data-theme="graphite"] { color-scheme: dark; --heat-1: #f2836b; --heat-2: #f6b24a; }
+[data-theme="trailhead"] { color-scheme: dark; --display-style: italic; --cross: var(--cat-4); }
+[data-theme="race-day"] { --display-weight: 400; --link: #b81f18; --highlight-text: #b81f18;
+  --tile: var(--accent); --tile-square: var(--highlight); --cross: var(--cat-4); }
+[data-theme="riso-zine"] { --display-weight: 400; --highlight-text: var(--accent); --tile: var(--accent);
+  --tile-square: var(--highlight); --cross: var(--highlight); --cross-text: #b3127a; --heat-1: #ff48b0; --heat-2: #ffe800; }
+[data-theme="arcade"] { color-scheme: dark; --cross: var(--cat-3); }
+[data-theme="sunrise"] { --link: #b8361d; --highlight-text: #8a5a00; --good-text: #186b47; --warn-text: #b8361d;
+  --cross: var(--cat-1); --cross-text: #b8361d; --heat-1: #ff5a3c; --heat-2: #ffc83d; }
+
+html { background: var(--ground); -webkit-text-size-adjust: 100%; }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--ground); color: var(--ink); overflow-x: clip;
+  font: 15px/1.45 var(--font-body); -webkit-font-smoothing: antialiased;
+}
+main { position: relative; max-width: 1100px; margin: 0 auto; padding: var(--space-8) var(--space-4) 56px; }
+section { margin-top: 40px; }
+a { color: var(--link); }
+
+/* ---------- type ---------- */
+.eyebrow { position: relative; font-size: 13px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--highlight-text); font-weight: 600; }
+h1 { position: relative; font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--display-weight);
+  font-size: 52px; line-height: 1; margin: var(--space-2) 0 18px; }
+section > h2 { font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--display-weight); font-size: 30px;
+  line-height: 1.15; margin: 0 0 var(--space-1); }
+h3 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 20px; margin: 0 0 var(--space-3); }
+.sub, .lede { color: var(--ink-muted); margin: 0 0 var(--space-4); }
+.muted { color: var(--ink-muted); }
+footer { color: var(--ink-muted); font-size: 13px; margin-top: var(--space-8); }
+
+/* ---------- header ---------- */
+.page-head { position: relative; }
+html:not([data-theme="trailhead"]) .topo { display: none; }  /* the contour lines are Trailhead's */
+.topo { position: absolute; top: -72px; right: max(-60px, calc((100% - 100vw) / 2)); width: 640px; height: 360px; opacity: .55; pointer-events: none; }
+.topo path { fill: none; stroke: var(--line); stroke-width: 1.4; }
+.markers { position: relative; display: flex; gap: 10px; flex-wrap: wrap; }
+.marker { display: inline-flex; align-items: center; gap: var(--space-2); padding: 8px 14px 8px 10px;
+  border-radius: var(--radius-pill); background: var(--surface-2); color: var(--ink);
+  font-size: 14px; font-weight: 600; text-decoration: none; border: 1px solid transparent; }
+.marker:hover { border-color: var(--ink-muted); }
+.page-head + .sub { margin-top: var(--space-6); }
+.marker i { width: 12px; height: 12px; transform: rotate(45deg); border-radius: 2px; display: block; background: var(--c); }
+
+/* ---------- page buttons in each theme (every page's header) ---------- */
+[data-theme="paper"] .markers { background: var(--surface-2); padding: 4px; border-radius: 12px; gap: 2px; }
+[data-theme="paper"] .marker { background: none; border: 0; border-radius: 9px; padding: 8px 16px; color: var(--ink-muted); font-weight: 500; }
+[data-theme="paper"] .marker i { display: none; }
+[data-theme="paper"] .marker:hover { color: var(--ink); }
+[data-theme="paper"] .marker.overview { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(28, 27, 25, .08); }
+[data-theme="graphite"] .marker { background: var(--surface); border: 1px solid var(--line); padding: 8px 16px; }
+[data-theme="graphite"] .marker i { display: none; }
+[data-theme="race-day"] .marker { background: var(--highlight); color: var(--highlight-ink); border: 2px solid var(--ink); border-radius: 4px;
+  padding: 8px 16px; font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+[data-theme="race-day"] .marker i { display: none; }
+[data-theme="riso-zine"] .marker { border-radius: 0; border: 2px solid var(--ink); background: var(--ground); color: var(--ink);
+  font-weight: 700; padding: 8px 16px; }
+[data-theme="riso-zine"] .marker i { display: none; }
+[data-theme="riso-zine"] a.marker:not([href="/"])::before { content: "→ "; }
+[data-theme="riso-zine"] .markers > .marker:first-child { background: var(--cat-3); }
+[data-theme="arcade"] .marker { border-radius: 4px; background: var(--surface); border: 1px solid var(--line); padding: 12px 16px;
+  font-family: var(--font-label); font-weight: 400; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+[data-theme="arcade"] .marker i { display: none; }
+[data-theme="arcade"] .markers > .marker:first-child { background: var(--good); color: var(--accent-ink); border-color: var(--good); }
+[data-theme="arcade"] .theme-menu button { font-family: var(--font-body); text-transform: none; letter-spacing: 0; }
+[data-theme="sunrise"] .marker { border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 8px 16px; font-weight: 700; color: var(--ink); }
+[data-theme="sunrise"] .marker i { display: none; }
+[data-theme="sunrise"] .marker[href="/explorer"] { background: var(--cat-2); }
+[data-theme="sunrise"] .marker[href="/heatmap"] { background: var(--cat-1); }
+[data-theme="sunrise"] .marker[href="/shoes"] { background: var(--cat-3); }
+[data-theme="sunrise"] .marker[href="/wellness"] { background: var(--cat-4); }
+[data-theme="sunrise"] .marker[href="/"] { background: var(--surface); }
+
+/* ---------- theme picker ---------- */
+.theme-pick { position: relative; margin: 0; }
+.theme-pick summary { cursor: pointer; list-style: none; color: var(--ink); }
+.theme-pick summary::-webkit-details-marker { display: none; }
+.theme-pick summary svg { width: 16px; height: 16px; fill: currentColor; }
+.theme-pick summary svg circle { fill: var(--surface-2); }
+.theme-menu { position: absolute; z-index: 1100; top: calc(100% + 6px); right: 0; min-width: 190px;
+  display: grid; gap: 2px; padding: 6px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.theme-menu button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  border: 0; background: none; border-radius: 8px; padding: 8px 10px; font-family: var(--font-body); }
+.theme-menu button:hover { background: var(--surface-2); }
+.theme-menu button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); font-weight: 700; }
+.theme-menu .swatch { display: inline-flex; gap: 3px; align-items: center; padding: 4px; border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, .45); }
+.theme-menu .swatch i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+@media (max-width: 700px) { .theme-menu { right: auto; left: 0; } }
+
+/* ---------- cards and tiles ---------- */
+.card, .tile { background: var(--surface); border: var(--card-border) solid var(--line);
+  border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: var(--card-pad); }
+.card { position: relative; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-3); }
+.tile { min-width: 0; }
+.tile .label { color: var(--ink-muted); font-size: 14px; display: flex; align-items: center; gap: var(--space-2); }
+.tile .value { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 38px; line-height: 1.15; margin-top: 6px;
+  font-variant-numeric: tabular-nums; }
+.tile .value small { font-size: 18px; font-weight: 600; color: var(--ink-muted); margin-left: var(--space-1); }
+.tile .note { color: var(--ink-muted); font-size: 13px; margin-top: 2px; }
+.glyph { width: 22px; height: 22px; flex: none; }
+
+/* ---------- controls ---------- */
+button {
+  font: inherit; font-size: 14px; font-weight: 500; padding: 6px 14px; border-radius: var(--radius-pill); cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+}
+button:hover { border-color: var(--ink-muted); }
+.filters button[aria-pressed="true"], button[aria-pressed="true"], button.primary, button[aria-current="page"] {
+  background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600;
+}
+button:disabled { opacity: .4; cursor: default; border-color: var(--line); }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: var(--space-4); }
+select, input {
+  font: inherit; font-size: 14px; padding: 5px 10px; border-radius: 8px; min-width: 0;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- charts ---------- */
+.chart { display: block; width: 100%; height: 300px; touch-action: pan-y; }
+.chart.short { height: 260px; }
+.chart text { font-size: 12px; fill: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--line); stroke-opacity: .5; }
+.chart .baseline { stroke: var(--line); }
+.chart .guide { stroke: var(--ink-muted); }
+.tooltip {
+  position: absolute; pointer-events: none; z-index: 10; background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
+  font-size: 13px; white-space: nowrap; opacity: 0; transition: opacity .1s;
+}
+.tooltip .v { font-family: var(--font-display); font-size: 20px; font-weight: var(--display-weight); font-variant-numeric: tabular-nums; }
+.tooltip .s { color: var(--ink-muted); }
+
+/* ---------- progress tracks ---------- */
+.tread { height: 10px; margin-top: 6px; border-radius: var(--radius-pill); background: var(--surface-2); overflow: hidden; }
+.tread i { display: block; height: 100%; border-radius: var(--radius-pill); }
+
+/* ---------- maps ---------- */
+#map { border-radius: var(--card-radius); border: 1px solid var(--line); background: var(--surface); }
+/* Leaflet's stylesheet loads after this one, so these lead with #map to win over it */
+#map.leaflet-container { font: inherit; }
+#map .leaflet-bar a, #map .leaflet-control-layers { background-color: var(--surface); color: var(--ink); border-color: var(--line); }
+#map .leaflet-bar a:hover { background-color: var(--surface-2); }
+#map .leaflet-bar a.leaflet-disabled { color: var(--ink-muted); }
+:is([data-theme="graphite"], [data-theme="trailhead"], [data-theme="arcade"]) #map .leaflet-control-layers-toggle {
+  filter: invert(1) hue-rotate(180deg); }
+#map .leaflet-control-layers-list { color: var(--ink); }
+#map .leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--ink-muted); }
+#map .leaflet-control-attribution a { color: var(--ink-muted); }
+#map .leaflet-control-scale-line { background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--ink); border-color: var(--ink-muted); }
+
+/* ---------- tables ---------- */
+details { margin: var(--space-3) 0 0; }
+summary { cursor: pointer; color: var(--ink-muted); }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--ink-muted); font-weight: 500; font-size: 13px; }
+
+/* ---------- phones ---------- */
+@media (max-width: 700px) {
+  :root { --card-pad: var(--space-4); }
+  main { padding-top: var(--space-6); }
+  h1 { font-size: 42px; }
+  section > h2 { font-size: 26px; }
+  .topo { width: 420px; height: 236px; top: -48px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile .value { font-size: 30px; }
+  .tile .value small { font-size: 15px; }
+  .tile .label { font-size: 13px; }
+  .glyph { width: 18px; height: 18px; }
+}

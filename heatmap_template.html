@@ -93,7 +93,7 @@ const SATURATE = 50;  // runs at which a road reaches the hottest color
 // on dark backgrounds hotter = terracotta to mustard; on light ones hotter = deeper red
 const rgbOf = name => [1, 3, 5].map(i => parseInt(css(name).slice(i, i + 2), 16));
 const RAMPS = {
-  dark: [rgbOf("--accent-1"), rgbOf("--accent-2")],
+  dark: [rgbOf("--heat-1"), rgbOf("--heat-2")],
   light: [[244, 165, 130], [214, 96, 77], [140, 26, 16]],
 };
 const rampName = () => baseName === "Map" || baseName === "Satellite" ? "dark" : "light";

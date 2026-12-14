@@ -8,15 +8,15 @@
 :root {
   --grid: color-mix(in srgb, var(--line) 50%, transparent);
   --baseline: var(--line);
-  --series: var(--accent-1);
-  --series-soft: color-mix(in srgb, var(--accent-1) 45%, var(--surface));
-  --band: color-mix(in srgb, var(--accent-3) 20%, transparent);
+  --series: var(--accent);
+  --series-soft: color-mix(in srgb, var(--accent) 45%, var(--surface));
+  --band: color-mix(in srgb, var(--good) 20%, transparent);
   --alert: var(--warn);
 }
-.tile .note.good { color: var(--accent-3); }
-.tile .note.out { color: var(--alert); font-weight: 600; }
+.tile .note.good { color: var(--good-text); }
+.tile .note.out { color: var(--warn-text); font-weight: 600; }
 .card { margin-bottom: var(--space-3); }
-.card h2 { font-family: var(--display); font-style: italic; font-weight: 600; font-size: 24px; margin: 0 0 2px; }
+.card h2 { font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--display-weight); font-size: 24px; margin: 0 0 2px; }
 .card .hint { color: var(--ink-muted); font-size: 13px; margin: 0 0 var(--space-2); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--ink-muted); font-size: 13px; margin: 0 0 6px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -27,7 +27,7 @@
 .key.band { width: 16px; height: 10px; background: var(--band); border-radius: 2px; }
 .key.bar { width: 8px; height: 10px; background: var(--series-soft); border-radius: 2px; }
 .chart { height: 240px; }
-.tooltip .out { color: var(--alert); font-weight: 600; }
+.tooltip .out { color: var(--warn-text); font-weight: 600; }
 </style>
 </head>
 <body>

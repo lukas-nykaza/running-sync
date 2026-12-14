@@ -1,0 +1,127 @@
+/*
+  Running dashboard themes — CSS variables.
+  Put data-theme="<id>" on <html>. Every theme defines the same variables,
+  so components are styled once with var(--…) and every theme just works.
+
+  Roles
+  --ground        page background
+  --surface       cards
+  --surface-2     chips, tracks, nested areas inside a card
+  --line          card borders and dividers
+  --ink           main text (passes 4.5:1 on ground, surface, surface-2)
+  --ink-muted     secondary text (passes 4.5:1 on ground and surface)
+  --accent        primary accent: active pill, this week, links
+  --accent-ink    text placed ON --accent
+  --highlight     records / best week / badges
+  --highlight-ink text placed ON --highlight
+  --bar           normal weekly-chart bars
+  --bar-best      the best week's bar
+  --good / --warn status colours. Always pair with a word ("in range", "a bit high").
+  --cat-1..4      four categorical colours (shoes, nav markers, months)
+  --font-display  headings and big numbers
+  --font-body     everything else
+  --font-label    small labels (only differs in Arcade)
+  --card-radius / --card-border / --card-shadow   card shape
+
+  Google Fonts needed (one <link> per theme, or load only the active theme's):
+  race-day   Anton; Inter:wght@400;500;600;700;800
+  riso-zine  Bowlby One; Space Mono:wght@400;700
+  paper      Instrument Serif; Instrument Sans:wght@400;500;600;700
+  graphite   Manrope:wght@400;500;600;700;800
+  trailhead  Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700; DM Sans:opsz,wght@9..40,400..700
+  arcade     Space Grotesk:wght@400..700; Silkscreen
+  sunrise    Bricolage Grotesque:opsz,wght@12..96,400..800
+*/
+
+[data-theme="race-day"] {
+  --ground: #e9e6df; --surface: #ffffff; --surface-2: #eceae4; --line: #e1ddd4;
+  --ink: #111111; --ink-muted: #5b574f;
+  --accent: #d7261e; --accent-ink: #ffffff;
+  --highlight: #ffd400; --highlight-ink: #111111;
+  --bar: #111111; --bar-best: #d7261e;
+  --good: #17663f; --warn: #b81f18;
+  --cat-1: #111111; --cat-2: #d7261e; --cat-3: #ffd400; --cat-4: #5b574f;
+  --font-display: "Anton", Impact, sans-serif; --font-body: "Inter", system-ui, sans-serif; --font-label: var(--font-body);
+  --card-radius: 10px; --card-border: 0px; --card-shadow: 0 2px 0 #c9c4b8;
+}
+
+[data-theme="riso-zine"] {
+  --ground: #f4efe4; --surface: #ffffff; --surface-2: #ebe4d6; --line: #1a1a1a;
+  --ink: #1a1a1a; --ink-muted: #5a5148;
+  --accent: #3255a4; --accent-ink: #ffffff;
+  --highlight: #ff48b0; --highlight-ink: #1a1a1a;
+  --bar: #3255a4; --bar-best: #ff48b0;
+  --good: #3255a4; --warn: #b3127a;
+  --cat-1: #3255a4; --cat-2: #ff48b0; --cat-3: #ffe800; --cat-4: #1a1a1a;
+  --font-display: "Bowlby One", Impact, sans-serif; --font-body: "Space Mono", ui-monospace, monospace; --font-label: var(--font-body);
+  --card-radius: 0px; --card-border: 0px; --card-shadow: 6px 6px 0 #ff48b0;
+  /* pink (#ff48b0) and yellow (#ffe800) are FILLS only — too light for text on paper */
+}
+
+[data-theme="paper"] {
+  --ground: #f7f6f2; --surface: #ffffff; --surface-2: #f2f1ec; --line: #e6e3dc;
+  --ink: #1c1b19; --ink-muted: #6b675f;
+  --accent: #2f4fd6; --accent-ink: #ffffff;
+  --highlight: #2f4fd6; --highlight-ink: #ffffff;
+  --bar: #c9d3f7; --bar-best: #2f4fd6;
+  --good: #1f7a4d; --warn: #a2481f;
+  --cat-1: #2f4fd6; --cat-2: #c2622f; --cat-3: #1f7a4d; --cat-4: #8a8578;
+  --font-display: "Instrument Serif", Georgia, serif; --font-body: "Instrument Sans", system-ui, sans-serif; --font-label: var(--font-body);
+  --card-radius: 16px; --card-border: 1px; --card-shadow: none;
+}
+
+[data-theme="graphite"] {
+  --ground: #0f1115; --surface: #171a20; --surface-2: #1d2128; --line: #262b33;
+  --ink: #eef0f3; --ink-muted: #9aa3ae;
+  --accent: #f6b24a; --accent-ink: #0f1115;
+  --highlight: #f6b24a; --highlight-ink: #0f1115;
+  --bar: #3a4150; --bar-best: #f6b24a;
+  --good: #4fd1c5; --warn: #f2836b;
+  --cat-1: #f6b24a; --cat-2: #4fd1c5; --cat-3: #f2836b; --cat-4: #9aa3ae;
+  --font-display: "Manrope", system-ui, sans-serif; --font-body: "Manrope", system-ui, sans-serif; --font-label: var(--font-body);
+  --card-radius: 22px; --card-border: 1px; --card-shadow: none;
+}
+
+[data-theme="trailhead"] {
+  --ground: #13201a; --surface: #1b2c24; --surface-2: #233a2f; --line: #34503f;
+  --ink: #f5ecdc; --ink-muted: #b9c4b4;
+  --accent: #ef7a4a; --accent-ink: #13201a;
+  --highlight: #f4b942; --highlight-ink: #13201a;
+  --bar: #ef7a4a; --bar-best: #f4b942;
+  --good: #8ccfa4; --warn: #f4b942;
+  --cat-1: #ef7a4a; --cat-2: #f4b942; --cat-3: #8ccfa4; --cat-4: #7fb6e0;
+  --font-display: "Fraunces", Georgia, serif; --font-body: "DM Sans", system-ui, sans-serif; --font-label: var(--font-body);
+  --card-radius: 14px; --card-border: 1px; --card-shadow: 0 1px 0 #34503f;
+}
+
+[data-theme="arcade"] {
+  --ground: #0d0b1f; --surface: #17142f; --surface-2: #221d44; --line: #3a3270;
+  --ink: #f4f1ff; --ink-muted: #aaa3d6;
+  --accent: #c8ff3d; --accent-ink: #0d0b1f;
+  --highlight: #ff4fa3; --highlight-ink: #0d0b1f;
+  --bar: #c8ff3d; --bar-best: #ff4fa3;
+  --good: #3de0ff; --warn: #ff4fa3;
+  --cat-1: #c8ff3d; --cat-2: #ff4fa3; --cat-3: #3de0ff; --cat-4: #ffd23d;
+  --font-display: "Space Grotesk", system-ui, sans-serif; --font-body: "Space Grotesk", system-ui, sans-serif;
+  --font-label: "Silkscreen", ui-monospace, monospace; /* uppercase, short labels only */
+  --card-radius: 6px; --card-border: 1px; --card-shadow: 0 0 0 1px #3a3270, 0 0 28px rgba(200, 255, 61, 0.10);
+}
+
+[data-theme="sunrise"] {
+  --ground: #fff4e4; --surface: #ffffff; --surface-2: #ffe7c7; --line: #1f1a17;
+  --ink: #1f1a17; --ink-muted: #6b5d52;
+  --accent: #ff5a3c; --accent-ink: #1f1a17;
+  --highlight: #ffc83d; --highlight-ink: #1f1a17;
+  --bar: #4aa8ff; --bar-best: #3ccf91;
+  --good: #3ccf91; --warn: #ff5a3c;
+  --cat-1: #ff5a3c; --cat-2: #4aa8ff; --cat-3: #3ccf91; --cat-4: #ffc83d;
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif; --font-body: "Bricolage Grotesque", system-ui, sans-serif; --font-label: var(--font-body);
+  --card-radius: 22px; --card-border: 2.5px; --card-shadow: 4px 4px 0 #1f1a17;
+  /* every accent here is a FILL only (with --ink text on it): as text on cream they fail contrast. --good/--warn are used as pill fills. */
+}
+
+/* Shared base — style components once with these */
+html[data-theme] body { background: var(--ground); color: var(--ink); font-family: var(--font-body); }
+.card { background: var(--surface); border: var(--card-border) solid var(--line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+.muted { color: var(--ink-muted); }
+.num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }

@@ -29,6 +29,8 @@ import webbrowser
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import themes
+
 FIT_EPOCH = 631065600  # 1989-12-31T00:00:00Z as a Unix timestamp
 SEMICIRCLE_TO_DEG = 180.0 / 2**31
 
@@ -384,10 +386,9 @@ PAGE = r"""<!doctype html>
     --grid: var(--line);
     --border: var(--line);
     --hover: var(--surface-2);
-    --selected: color-mix(in srgb, var(--accent-4) 20%, transparent);
-    --accent: var(--accent-4);
-    --visited: var(--accent-4);
-    --new-tile: var(--accent-2);
+    --selected: color-mix(in srgb, var(--tile) 20%, transparent);
+    --visited: var(--tile);
+    --new-tile: var(--highlight);
   }
 
   * { box-sizing: border-box; }
@@ -397,7 +398,7 @@ PAGE = r"""<!doctype html>
     grid-template-columns: 380px 1fr;
     background: var(--page);
     color: var(--ink);
-    font: 14px/1.45 var(--text);
+    font: 14px/1.45 var(--font-body);
   }
   aside {
     overflow-y: auto;
@@ -411,7 +412,7 @@ PAGE = r"""<!doctype html>
   .eyebrow { font-size: 12px; }
   h1 { font-size: 28px; line-height: 1.15; margin: 4px 0 4px; }
   .when { color: var(--ink-2); font-size: 13px; }
-  h2 { font-family: var(--display); font-style: italic; font-size: 20px; font-weight: 600; margin: 0; }
+  h2 { font-family: var(--font-display); font-style: var(--display-style); font-size: 20px; font-weight: var(--display-weight); margin: 0; }
   section { margin-top: 24px; }
   .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   #lapModes { margin-bottom: 10px; }
@@ -432,7 +433,7 @@ PAGE = r"""<!doctype html>
   #metrics { display: flex; width: 100%; }
   #metrics button { flex: 1 1 auto; padding: 4px 6px; }
   .seg button:hover { color: var(--ink); }
-  .seg button[aria-pressed="true"] { background: var(--accent-1); color: var(--on-accent); font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
   .legend { margin-top: 14px; }
   .legend .bar { display: flex; gap: 2px; height: 10px; }
@@ -465,7 +466,7 @@ PAGE = r"""<!doctype html>
   tbody tr { cursor: pointer; }
   tbody tr:hover { background: var(--hover); }
   tbody tr[aria-selected="true"] { background: var(--selected); }
-  .link { font: inherit; font-size: 12px; color: var(--accent); background: none; border: 0; cursor: pointer; padding: 0; }
+  .link { font: inherit; font-size: 12px; color: var(--link); background: none; border: 0; cursor: pointer; padding: 0; }
 
   .tip { position: absolute; z-index: 1000; pointer-events: none; display: none;
          background: var(--surface); color: var(--ink); border: 1px solid var(--border);
@@ -479,7 +480,7 @@ PAGE = r"""<!doctype html>
 
   .dist-marker span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
     background: var(--surface); color: var(--ink); border: 1px solid var(--border);
-    font: 600 10px/1 var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+    font: 600 10px/1 var(--font-body); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 
   .chart-hint { color: var(--muted); font-size: 12px; }
   #map { border: 0; border-radius: 0; background: var(--page); }
@@ -852,7 +853,7 @@ map.on('mousemove', e => { pendingEvent = e; if (!frame) frame = requestAnimatio
 map.on('mouseout movestart zoomstart', hideHover);
 
 // ---- charts: pace, heart rate and elevation along the run's distance
-const CHART_COLORS = { pace: 'var(--accent-1)', hr: 'var(--accent-2)', alt: 'var(--accent-3)' };
+const CHART_COLORS = { pace: 'var(--accent)', hr: 'var(--highlight)', alt: 'var(--good)' };
 const chartDist = (() => { let last = 0; return P.d.map(v => (last = v ?? last)); })();  // meters, gaps carried over
 // speed over a rolling window: distance covered / moving time, so GPS jitter and pauses don't spike it
 function rollingSpeed(seconds) {
@@ -1196,16 +1197,11 @@ fitAll();
 """
 
 
-THEME_FILE = Path(__file__).resolve().with_name("trailhead.css")
-FONTS = """<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
-"""
 
 
 def standalone(page):
     """The run page on its own, without the dashboard to link the shared styles."""
-    return page.replace("<head>", f"<head>\n{FONTS}<style>{THEME_FILE.read_text(encoding='utf-8')}</style>", 1)
+    return page.replace("<head>", f"<head>\n{themes.head_script()}{themes.inline_styles()}", 1)
 
 
 def render_page(activity):

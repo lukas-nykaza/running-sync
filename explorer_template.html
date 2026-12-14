@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <style>
-:root { --visited: var(--accent-4); --square: var(--accent-1); --selected: var(--ink); }
+:root { --visited: var(--tile); --square: var(--tile-square); --selected: var(--ink); }
 .controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: var(--space-4); }
 .controls .spacer { flex: 1; }
 #zooms { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -18,7 +18,7 @@
 .note-below { color: var(--ink-muted); font-size: 13px; margin-top: var(--space-3); }
 .card { margin-top: var(--space-4); }
 .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
-.card h2 { font-family: var(--display); font-style: italic; font-weight: 600; font-size: 24px; margin: 0 0 2px; }
+.card h2 { font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--display-weight); font-size: 24px; margin: 0 0 2px; }
 .card .count { color: var(--ink-muted); font-size: 14px; margin: 0 0 var(--space-2); }
 th, td { white-space: nowrap; }
 td:nth-child(2), th:nth-child(2) { text-align: left; }

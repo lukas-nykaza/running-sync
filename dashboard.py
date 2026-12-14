@@ -27,6 +27,8 @@ import http.server
 import ipaddress
 import json
 import math
+import os
+import pwd
 import re
 import socket
 import statistics
@@ -39,9 +41,10 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from explorer import ZOOMS, explorer_data, files_in_tile, new_tiles
-from fit_map import FONTS, build_activity, read_fit, render_page
+from fit_map import build_activity, read_fit, render_page
 import manual_runs
 import shoes
+import themes
 from heatmap import heat_data, routes, thumbnail
 
 HERE = Path(__file__).resolve().parent
@@ -53,7 +56,6 @@ HEATMAP_TEMPLATE = HERE / "heatmap_template.html"
 SHOES_TEMPLATE = HERE / "shoes_template.html"
 WELLNESS_TEMPLATE = HERE / "wellness_template.html"
 MANUAL_TEMPLATE = HERE / "manual_run_template.html"
-THEME_FILE = HERE / "trailhead.css"
 WELLNESS_FILE = HERE / "wellness.json"  # written by sync_fit.py
 ICON_FILE = HERE / "icon.png"  # optional: your own Home Screen icon (square PNG, 180×180 or larger)
 METERS_PER_MILE = 1609.344
@@ -194,6 +196,18 @@ def env_value(name):
     return None
 
 
+def runner_name():
+    """The first name some themes greet you by: DASHBOARD_NAME in .env, else the first word of this Mac
+    account's full name."""
+    name = env_value("DASHBOARD_NAME")
+    if not name:
+        try:
+            name = pwd.getpwuid(os.getuid()).pw_gecos.split(",")[0].split()[0]
+        except (KeyError, IndexError):
+            name = None
+    return name
+
+
 def explorer_summary(runs):
     """Tile count and biggest square at zoom 14, for the dashboard; None without GPS runs."""
     tiles = explorer_data([HERE / r["file"] for r in runs if not r.get("manual")])[str(ZOOMS[0])]
@@ -246,6 +260,7 @@ def dashboard_page(port):
     if not runs:
         return welcome_page()
     data = json.dumps({"runs": runs, "phone": phone, "shoes": shoes.summary(runs), "place": env_value("DASHBOARD_PLACE"),
+                       "runner": runner_name(),
                        "explorer": explorer_summary(runs), "camp": camp_report()}).replace("</", "<\\/")
     return TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", data)
 
@@ -357,7 +372,7 @@ BACK_LINK = """<a class="to-dashboard" href="/" onclick="if (history.length > 1 
     document.querySelector(".to-dashboard").textContent = "← Explorer";
 </script>"""
 BACK_STYLE = """<style>
-  .to-dashboard { display: inline-block; margin: 0 0 12px; color: var(--accent-4); text-decoration: none;
+  .to-dashboard { display: inline-block; margin: 0 0 12px; color: var(--link); text-decoration: none;
                   font-size: 14px; font-weight: 500; }
   .to-dashboard:hover { text-decoration: underline; }
   @media (max-width: 760px) {  /* phones: the map comes first, so the link sits over its top (and scrolls away) */
@@ -398,16 +413,22 @@ def map_page(rel):
                 f"<body><main><p>{BACK_LINK}</p><p>{html.escape(str(e))}</p>{shoe_picker(rel)}</main>")
 
 
-# Trailhead's fonts and shared styles, added first in every page's <head>, so a page's own styles come after
-THEME_HEAD = FONTS + """<link rel="stylesheet" href="/trailhead.css">
-<meta name="theme-color" content="#13201a">
+# The saved theme (applied before first paint, with its fonts and theme-color) and the shared styles, added
+# first in every page's <head>, so a page's own styles come after
+THEME_HEAD = themes.head_script() + """<link rel="stylesheet" href="/themes.css">
+<link rel="stylesheet" href="/base.css">
 """
+# Files served as they are: the theme stylesheets, and the home screen's per-theme layout
+STATIC = {"/themes.css": (themes.THEMES_CSS, "text/css; charset=utf-8"),
+          "/base.css": (themes.BASE_CSS, "text/css; charset=utf-8"),
+          "/home.css": (HERE / "home.css", "text/css; charset=utf-8"),
+          "/home.js": (HERE / "home.js", "text/javascript; charset=utf-8")}
 # The contour lines behind a page's title; a page shows them with <!--TOPO--> in its header
 TOPO = """<svg class="topo" viewBox="0 0 640 360" aria-hidden="true"><path d="M380 170C380 134,464 142,460 175S412 208,380 170Z"/><path d="M346 170C346 103,501 118,494 175S405 240,346 170Z"/><path d="M312 170C312 73,539 94,528 175S398 273,312 170Z"/><path d="M278 170C278 42,576 71,562 175S392 305,278 170Z"/><path d="M244 170C244 12,614 47,596 175S385 337,244 170Z"/><path d="M210 170C210 -19,651 23,630 175S378 370,210 170Z"/><path d="M176 170C176 -50,688 -1,664 175S371 402,176 170Z"/><path d="M142 170C142 -80,726 -25,698 175S364 434,142 170Z"/></svg>"""
 
 # The trail markers; a page shows them with <!--MARKERS--> in its header
-MARKERS = [("/explorer", "Explorer tiles", "--accent-4"), ("/heatmap", "Heatmap", "--accent-1"),
-           ("/shoes", "Shoes", "--accent-2"), ("/wellness", "Wellness", "--accent-3")]
+MARKERS = [("/explorer", "Explorer tiles", "--cat-1"), ("/heatmap", "Heatmap", "--cat-2"),
+           ("/shoes", "Shoes", "--cat-3"), ("/wellness", "Wellness", "--cat-4")]
 
 
 def markers(here):
@@ -415,7 +436,7 @@ def markers(here):
     links = ['<a class="marker" href="/">← Dashboard</a>'] if here != "/" else []
     links += [f'<a class="marker" href="{path}"><i style="--c: var({color})"></i>{text}</a>'
               for path, text, color in MARKERS if path != here]
-    return f'<nav class="markers" aria-label="Pages">{"".join(links)}</nav>'
+    return f'<nav class="markers" aria-label="Pages">{"".join(links)}{themes.picker()}</nav>'
 
 
 # Home Screen web app: icon and name, added to every page
@@ -496,8 +517,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             page = tile_runs(urllib.parse.parse_qs(url.query))
         elif url.path == "/api/route-thumbs":
             page = route_thumbs(urllib.parse.parse_qs(url.query))
-        elif url.path == "/trailhead.css":
-            page = THEME_FILE.read_text(encoding="utf-8")
+        elif url.path in STATIC:
+            page = STATIC[url.path][0].read_text(encoding="utf-8")
         elif url.path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):
             page = icon_bytes()
         else:
@@ -509,8 +530,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body, kind = page, "image/png"
         elif url.path in ("/tile", "/api/shoes", "/api/route-thumbs"):
             body, kind = page.encode("utf-8"), "application/json"
-        elif url.path == "/trailhead.css":
-            body, kind = page.encode("utf-8"), "text/css; charset=utf-8"
+        elif url.path in STATIC:
+            body, kind = page.encode("utf-8"), STATIC[url.path][1]
         else:
             page = page.replace("<head>", "<head>\n" + THEME_HEAD, 1).replace("<!--TOPO-->", TOPO, 1)
             page = page.replace("<!--MARKERS-->", markers(url.path), 1)

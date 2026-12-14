@@ -8,20 +8,20 @@
 main { max-width: 760px; }
 h1 { overflow-wrap: anywhere; margin-top: 18px; }
 .when { color: var(--ink-muted); margin: 0; }
-.tag.cross { color: var(--accent-4); border-color: var(--accent-4); }
+.tag.cross { color: var(--cross-text); border-color: var(--cross); }
 label[hidden] { display: none; }
-.tag { display: inline-block; font-family: var(--text); font-style: normal; font-weight: 500; font-size: 12px; color: var(--ink-muted);
+.tag { display: inline-block; font-family: var(--font-body); font-style: normal; font-weight: 500; font-size: 12px; color: var(--ink-muted);
   border: 1px solid var(--line); border-radius: var(--radius-pill); padding: 1px 8px; margin-left: 6px; vertical-align: 8px; }
 .tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 20px 0 4px; }
 .note { color: var(--ink-muted); font-size: 13px; margin: var(--space-4) 0 0; }
 .card { margin-top: 20px; }
-.card h2 { font-family: var(--display); font-style: italic; font-weight: 600; font-size: 24px; margin: 0 0 var(--space-3); }
+.card h2 { font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--display-weight); font-size: 24px; margin: 0 0 var(--space-3); }
 form.run { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 label { display: flex; flex-direction: column; gap: var(--space-1); font-size: 13px; color: var(--ink-muted); }
 input { font-size: 16px; padding: 8px 10px; background: var(--ground); }
 .buttons { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-button.danger { color: var(--warn); margin-left: auto; }
-.message { min-height: 20px; color: var(--warn); font-size: 14px; margin: var(--space-2) 0 0; }
+button.danger { color: var(--warn-text); margin-left: auto; }
+.message { min-height: 20px; color: var(--warn-text); font-size: 14px; margin: var(--space-2) 0 0; }
 </style>
 </head>
 <body>
