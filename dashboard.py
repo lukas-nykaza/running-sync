@@ -30,6 +30,7 @@ import math
 import os
 import pwd
 import re
+import shutil
 import socket
 import statistics
 import struct
@@ -53,6 +54,7 @@ HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("RUNNING_DATA_DIR") or HERE).resolve()  # your runs and settings (in the cloud, a mounted bucket)
 RUN_DIRS = [DATA / "COROS", DATA / "HealthFit", DATA / "garmin"]
 CACHE_FILE = DATA / "runs_cache.json"
+DELETED_DIR = DATA / "deleted"  # deleted runs' .fit files, kept in case one should come back
 TEMPLATE = HERE / "dashboard_template.html"
 EXPLORER_TEMPLATE = HERE / "explorer_template.html"
 HEATMAP_TEMPLATE = HERE / "heatmap_template.html"
@@ -94,7 +96,7 @@ def run_summary(path):
 
 LIST_EVERY = 30  # seconds: how often to look for new .fit files. A new run shows up at most this late.
 _recorded_lock = threading.Lock()
-_recorded = {"listed": None, "names": None, "entries": {}, "runs": {}}
+_recorded = {"listed": None, "names": None, "entries": {}, "runs": {}, "copies": {}}
 
 
 def _recorded_runs():
@@ -113,7 +115,7 @@ def _recorded_runs():
         _recorded["listed"] = now
         if names == _recorded["names"]:
             return _recorded["runs"]
-        known, disk, fresh, changed, runs = _recorded["entries"], None, {}, False, {}
+        known, disk, fresh, changed, runs, copies = _recorded["entries"], None, {}, False, {}, {}
         for (folder, path), key in zip(files, names):
             m = NAME_RE.match(path.name)
             entry = known.get(key)
@@ -140,6 +142,7 @@ def _recorded_runs():
                 kind = "Indoor Running" if entry.get("subSport") == 1 else "Outdoor Running"
             else:
                 continue
+            copies.setdefault(day + hh + mm + ss, []).append(key)  # the same run in two folders
             runs.setdefault(day + hh + mm + ss, {
                 "file": key, "date": day, "time": f"{hh}:{mm}", "name": kind,
                 "miles": round(entry["meters"] / METERS_PER_MILE, 3), "seconds": round(entry["seconds"]),
@@ -147,8 +150,31 @@ def _recorded_runs():
         before = disk if disk is not None else known
         if changed or fresh.keys() != before.keys():
             CACHE_FILE.write_text(json.dumps(fresh))
-        _recorded.update(names=names, entries=fresh, runs=runs)
+        _recorded.update(names=names, entries=fresh, runs=runs, copies=copies)
         return runs
+
+
+def delete_recorded(rel):
+    """Delete a recorded run: move its .fit file, and any copy of the same run in another folder (which would
+    otherwise take its place), to deleted/<folder>/, out of every total, chart and map. Nothing is erased: a
+    file moved back to its folder returns as it was, shoe included. The hourly sync won't fetch it again: it
+    remembers what it downloaded. Returns an error message, or None."""
+    _recorded_runs()
+    with _recorded_lock:
+        files = next((f for f in _recorded["copies"].values() if rel in f), None)
+        if not files:
+            return "That run isn't in your list"
+        for f in files:
+            path = (DATA / f).resolve()
+            if path.suffix.lower() != ".fit" or path.parent not in RUN_DIRS or not path.is_file():
+                return "That run isn't in your list"
+        for f in files:
+            target = DELETED_DIR / f
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(DATA / f, target)
+        _recorded["listed"] = None  # list the folders again on the next request, so it's gone at once
+    print(f"Deleted {', '.join(files)} (moved to {DELETED_DIR.name}/)", flush=True)
+    return None
 
 
 def load_runs():
@@ -370,6 +396,34 @@ def shoe_picker(rel):
 </script>"""
 
 
+def delete_control(rel):
+    """The "Delete run" button at the foot of a recorded run's page. It asks first, then returns to the list."""
+    return f"""<div class="run-delete">
+  <button type="button" class="danger" id="deleteRun">Delete run</button>
+  <span class="run-delete-note" id="deleteNote" role="status"></span>
+</div>
+<style>
+  .run-delete {{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 32px 0 0; padding-top: 16px;
+                 border-top: 1px solid var(--line); }}
+  .run-delete .danger {{ color: var(--warn-text); }}
+  .run-delete-note {{ color: var(--warn-text); font-size: 13px; }}
+</style>
+<script>
+  document.getElementById("deleteRun").addEventListener("click", async () => {{
+    if (!confirm("Delete this run? It comes out of your totals, charts, maps and shoe miles.")) return;
+    const note = document.getElementById("deleteNote");
+    note.textContent = "Deleting…";
+    try {{
+      const res = await fetch("/api/runs", {{ method: "POST", headers: {{ "Content-Type": "application/json" }},
+        body: JSON.stringify({{ action: "delete", file: {json.dumps(rel)} }}) }});
+      const out = await res.json();
+      if (res.ok) location.replace("/#runs");
+      else note.textContent = out.error || "Couldn't delete";
+    }} catch (err) {{ note.textContent = "Couldn't delete. Is the dashboard running?"; }}
+  }});
+</script>"""
+
+
 def heatmap_page():
     runs = gps_runs()
     if not runs:
@@ -447,11 +501,12 @@ def map_page(rel):
         history = json.dumps({"newTiles": new_tiles(rel, gps_runs())}).replace("</", "<\\/")
         page = page.replace("</head>", f"<script>window.RUN_HISTORY = {history};</script>\n</head>", 1)
         page = page.replace("</head>", BACK_STYLE + "</head>", 1).replace("<aside>", "<aside>\n  " + BACK_LINK, 1)
-        return page.replace("</header>", "</header>\n" + shoe_picker(rel), 1)
+        page = page.replace("</header>", "</header>\n" + shoe_picker(rel), 1)
+        return page.replace("</aside>", delete_control(rel) + "\n</aside>", 1)
     except ValueError as e:  # e.g. a treadmill run with no GPS track
         return (f"<!doctype html><head><meta charset='utf-8'><title>No map</title>"
                 f"<meta name='viewport' content='width=device-width, initial-scale=1'></head>"
-                f"<body><main><p>{BACK_LINK}</p><p>{html.escape(str(e))}</p>{shoe_picker(rel)}</main>")
+                f"<body><main><p>{BACK_LINK}</p><p>{html.escape(str(e))}</p>{shoe_picker(rel)}{delete_control(rel)}</main>")
 
 
 # The saved theme (applied before first paint, with its fonts and theme-color) and the shared styles, added
@@ -600,7 +655,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        """Shoe changes and manual runs. Only from this dashboard's own pages: other websites open in the same
+        """Shoe changes, manual runs and deleting runs. Only from this dashboard's own pages: other websites open in the same
         browser can't send JSON here (the browser would need permission, which this never grants)."""
         def reply(status, payload):
             body = json.dumps(payload).encode("utf-8")
@@ -612,7 +667,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
         origin = self.headers.get("Origin")
         path = urllib.parse.urlsplit(self.path).path
-        if (not self.authorized() or path not in ("/api/shoes", "/api/manual-runs")
+        if (not self.authorized() or path not in ("/api/shoes", "/api/manual-runs", "/api/runs")
                 or self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json"
                 or (origin and urllib.parse.urlsplit(origin).netloc != self.headers.get("Host"))):
             reply(403, {"error": "Not allowed"})
@@ -628,6 +683,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         if not isinstance(request, dict):
             reply(400, {"error": "Bad request"})
+            return
+        if path == "/api/runs":  # deleting a recorded run (manual runs and cross training use /api/manual-runs)
+            if request.get("action") != "delete" or not isinstance(request.get("file"), str):
+                reply(400, {"error": "Bad request"})
+                return
+            error = delete_recorded(request["file"])
+            reply(400, {"error": error}) if error else reply(200, {"deleted": request["file"]})
             return
         if path == "/api/manual-runs":
             file, error = manual_runs.change(request)

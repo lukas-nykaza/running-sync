@@ -31,3 +31,6 @@ dashboard.err
 # Python / macOS
 __pycache__/
 .DS_Store
+
+# Deleted runs, kept in case one should come back
+deleted/
