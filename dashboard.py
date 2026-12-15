@@ -34,6 +34,8 @@ import socket
 import statistics
 import struct
 import subprocess
+import threading
+import time
 import urllib.parse
 import webbrowser
 import zlib
@@ -90,26 +92,43 @@ def run_summary(path):
     return {"meters": meters, "seconds": seconds, "sport": sport, "subSport": sub_sport, "start": local}
 
 
-def load_runs():
-    """All runs, oldest first, as dicts for the page. The same run in two folders counts once.
+LIST_EVERY = 30  # seconds: how often to look for new .fit files. A new run shows up at most this late.
+_recorded_lock = threading.Lock()
+_recorded = {"listed": None, "names": None, "entries": {}, "runs": {}}
 
-    Files named like the sync's (2026-10-18-074144-Outdoor Running-COROS.fit) take their date and
-    name from the file name; any other .fit file (e.g. a Garmin export, 12345_ACTIVITY.fit) is
-    read for its start time. Files that aren't runs (rides, walks, ...) are skipped."""
-    cache = json.loads(CACHE_FILE.read_text()) if CACHE_FILE.exists() else {}
-    runs, fresh = {}, {}
-    for folder in RUN_DIRS:
-        for path in sorted(folder.glob("*.fit")):
+
+def _recorded_runs():
+    """{sort key: run} for every .fit run, kept in memory between requests.
+
+    In the cloud the run folders are a mounted bucket, where each file check is a network round trip, so
+    checking all ~3,400 files on every request took seconds. Now the folders are listed (names only) at most
+    every LIST_EVERY seconds, and only files new to this process are checked against runs_cache.json. Synced
+    .fit files never change once they arrive. The cache file is rewritten only when something changed."""
+    with _recorded_lock:
+        now = time.monotonic()
+        if _recorded["listed"] is not None and now - _recorded["listed"] < LIST_EVERY:
+            return _recorded["runs"]
+        files = [(folder, path) for folder in RUN_DIRS for path in sorted(folder.glob("*.fit"))]
+        names = tuple(f"{folder.name}/{path.name}" for folder, path in files)
+        _recorded["listed"] = now
+        if names == _recorded["names"]:
+            return _recorded["runs"]
+        known, disk, fresh, changed, runs = _recorded["entries"], None, {}, False, {}
+        for (folder, path), key in zip(files, names):
             m = NAME_RE.match(path.name)
-            key = f"{folder.name}/{path.name}"
-            stamp = f"{path.stat().st_size}:{int(path.stat().st_mtime)}:{SUMMARY_VERSION}"
-            entry = cache.get(key)
-            if not entry or entry["stamp"] != stamp or (not m and "start" not in entry):
-                try:
-                    entry = {"stamp": stamp, **run_summary(path)}
-                except Exception as e:
-                    print(f"  skip {key}: {e}")
-                    continue
+            entry = known.get(key)
+            if entry is None:  # new to this process: check it against the saved summaries
+                if disk is None:
+                    disk = json.loads(CACHE_FILE.read_text()) if CACHE_FILE.exists() else {}
+                stamp = f"{path.stat().st_size}:{int(path.stat().st_mtime)}:{SUMMARY_VERSION}"
+                entry = disk.get(key)
+                if not entry or entry["stamp"] != stamp or (not m and "start" not in entry):
+                    try:
+                        entry = {"stamp": stamp, **run_summary(path)}
+                    except Exception as e:
+                        print(f"  skip {key}: {e}")
+                        continue
+                    changed = True
             fresh[key] = entry
             if entry.get("sport") not in (None, 1):  # 1 = running
                 continue
@@ -125,7 +144,22 @@ def load_runs():
                 "file": key, "date": day, "time": f"{hh}:{mm}", "name": kind,
                 "miles": round(entry["meters"] / METERS_PER_MILE, 3), "seconds": round(entry["seconds"]),
             })
-    CACHE_FILE.write_text(json.dumps(fresh))
+        before = disk if disk is not None else known
+        if changed or fresh.keys() != before.keys():
+            CACHE_FILE.write_text(json.dumps(fresh))
+        _recorded.update(names=names, entries=fresh, runs=runs)
+        return runs
+
+
+def load_runs():
+    """All runs, oldest first, as dicts for the page. The same run in two folders counts once.
+
+    Files named like the sync's (2026-10-18-074144-Outdoor Running-COROS.fit) take their date and
+    name from the file name; any other .fit file (e.g. a Garmin export, 12345_ACTIVITY.fit) is
+    read for its start time. Files that aren't runs (rides, walks, ...) are skipped. The recorded runs
+    come from memory (_recorded_runs); runs logged by hand are read fresh every time, since the phone
+    can change them."""
+    runs = dict(_recorded_runs())
     for r in manual_runs.runs():  # logged by hand; never merged with a recorded run at the same time
         runs[r["date"] + r["time"].replace(":", "") + "00~" + r["file"]] = r
     return [runs[k] for k in sorted(runs)]
@@ -668,7 +702,8 @@ def serve_cloud():
     port = int(os.environ.get("PORT", "8080"))
     server = http.server.ThreadingHTTPServer(("0.0.0.0", port), Handler)
     print(f"Data in {DATA}; serving on port {port}", flush=True)
-    print(f"{len(load_runs())} runs loaded", flush=True)  # fills the caches before the first page load
+    # builds the in-memory runs, routes and tiles before the first page (startup CPU boost speeds this up)
+    print(f"{len(load_runs())} runs loaded", flush=True)
     explorer_page()
     heatmap_page()
     server.serve_forever()

@@ -126,9 +126,10 @@ VOLUME=(--add-volume "name=data,type=cloud-storage,bucket=$BUCKET,mount-options=
 echo "Building and deploying the dashboard (takes a few minutes)..."
 NEW=()
 gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" >/dev/null 2>&1 || NEW=("${VOLUME[@]}")
-# max-instances 1: one copy writes the caches, shoes and manual runs, so two can never overwrite each other
+# max-instances 1: one copy writes the caches, shoes and manual runs, so two can never overwrite each other.
+# cpu-boost: extra CPU while it starts, when it loads every run into memory (billed only for those seconds)
 gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --source . --quiet \
-  --service-account "$SA" --no-allow-unauthenticated --memory 1Gi --cpu 1 --max-instances 1 --timeout 900 \
+  --service-account "$SA" --no-allow-unauthenticated --memory 1Gi --cpu 1 --cpu-boost --max-instances 1 --timeout 900 \
   --set-env-vars "$ENV_VARS" ${NEW[@]+"${NEW[@]}"}
 
 echo "Putting Google sign-in in front of it..."

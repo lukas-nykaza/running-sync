@@ -3,7 +3,7 @@
 Each route is simplified (Douglas-Peucker, 3 m tolerance) from ~1,400 points per run to ~65,
 so every run fits in one page. A jump over 500 m between points is a GPS gap: the route is
 split there instead of drawing a straight line across it. Each file's simplified route is
-cached in heat_cache.json, so only new files are read.
+cached in heat_cache.json and in memory, so only new files are read.
 """
 
 import json
@@ -12,6 +12,7 @@ import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from filecache import FileCache
 from fit_map import SEMICIRCLE_TO_DEG, _haversine, read_fit
 
 HERE = Path(__file__).resolve().parent
@@ -82,27 +83,20 @@ def _safe_file_route(path):
         return None
 
 
+def _read_routes(paths):
+    with ProcessPoolExecutor() as pool:
+        return list(pool.map(_safe_file_route, paths, chunksize=16))
+
+
+_ROUTES = {}  # one FileCache per data folder
+
+
 def routes(runs, here=DATA):
     """{run file: simplified route} for every given run. `runs` comes from load_runs(), and must be all
-    of them: the cache keeps only the runs it is given."""
-    cache = json.loads(CACHE_FILE.read_text()) if CACHE_FILE.exists() else {}
-    fresh, todo = {}, []
-    for run in runs:
-        path = here / run["file"]
-        stamp = f"{path.stat().st_size}:{int(path.stat().st_mtime)}"
-        entry = cache.get(run["file"])
-        if entry and entry["stamp"] == stamp:
-            fresh[run["file"]] = entry
-        else:
-            todo.append((run["file"], stamp, path))
-    if todo:
-        print(f"Simplifying routes from {len(todo)} new file(s) for the heatmap...")
-        with ProcessPoolExecutor() as pool:
-            for (key, stamp, _), route in zip(todo, pool.map(_safe_file_route, [t[2] for t in todo], chunksize=16)):
-                if route is not None:
-                    fresh[key] = {"stamp": stamp, "route": route}
-        CACHE_FILE.write_text(json.dumps(fresh, separators=(",", ":")))
-    return {key: entry["route"] for key, entry in fresh.items()}
+    of them: the cache keeps only the runs it is given. Kept in memory: see filecache.py."""
+    cache = _ROUTES.get(here) or _ROUTES.setdefault(here, FileCache(here / CACHE_FILE.name, "route", "routes for the heatmap"))
+    found = cache.get([(run["file"], here / run["file"]) for run in runs], _read_routes)
+    return {key: entry["route"] for key, entry in found.items()}
 
 
 def heat_data(runs, here=DATA):

@@ -3,16 +3,18 @@ by VeloViewer, StatsHunters and Squadrats (and by fit_map.py for a single run).
 
 A tile counts once a GPS track enters it. Like fit_map.py, every tile a segment between two
 points crosses is counted, and a jump over 500 m is treated as a GPS gap, not ground covered.
-Each file's tiles are cached in tiles_cache.json, so only new files are read.
+Each file's tiles are cached in tiles_cache.json and in memory, so only new files are read.
 """
 
 import bisect
 import json
 import math
 import os
+import threading
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from filecache import FileCache
 from fit_map import SEMICIRCLE_TO_DEG, _haversine, read_fit
 
 HERE = Path(__file__).resolve().parent
@@ -80,43 +82,44 @@ def max_square(tiles, z):
     return best
 
 
+def _read_tiles(paths):
+    with ProcessPoolExecutor() as pool:
+        return list(pool.map(_safe_file_tiles, paths, chunksize=16))
+
+
+_TILES = FileCache(CACHE_FILE, "tiles", "explorer tiles")
+_SUMMARY = {"keys": None, "result": None}  # explorer_data's answer for the last set of files
+_summary_lock = threading.Lock()
+
+
 def _refresh(paths):
-    """{"folder/name.fit": {"stamp", "tiles"}} for the given files, reading only new or changed ones."""
-    cache = json.loads(CACHE_FILE.read_text()) if CACHE_FILE.exists() else {}
-    fresh, todo = {}, []
-    for path in paths:
-        key = f"{path.parent.name}/{path.name}"
-        stamp = f"{path.stat().st_size}:{int(path.stat().st_mtime)}"
-        if key in cache and cache[key]["stamp"] == stamp:
-            fresh[key] = cache[key]
-        else:
-            todo.append((key, stamp, path))
-    if todo:
-        print(f"Reading explorer tiles from {len(todo)} new file(s)...")
-        with ProcessPoolExecutor() as pool:
-            for (key, stamp, _), tiles in zip(todo, pool.map(_safe_file_tiles, [t[2] for t in todo], chunksize=16)):
-                if tiles is not None:
-                    fresh[key] = {"stamp": stamp, "tiles": tiles}
-        CACHE_FILE.write_text(json.dumps(fresh, separators=(",", ":")))
-    return fresh
+    """{"folder/name.fit": {"stamp", "tiles"}} for the given files, reading only new ones (see filecache.py)."""
+    return _TILES.get([(f"{path.parent.name}/{path.name}", path) for path in paths], _read_tiles)
 
 
 def explorer_data(paths):
     """Visited tiles and the biggest square at each zoom, across all of the given .fit files."""
     fresh = _refresh(paths)
-    result = {"runs": sum(1 for e in fresh.values() if e["tiles"][str(ZOOMS[0])])}
-    for z in ZOOMS:
-        visited = set()
-        for entry in fresh.values():
-            visited.update(entry["tiles"][str(z)])
-        n, x, y = max_square(visited, z)
-        result[str(z)] = {"tiles": sorted(visited), "square": {"n": n, "x": x, "y": y}}
-    return result
+    with _summary_lock:
+        keys = tuple(fresh)
+        if _SUMMARY["keys"] == keys:  # the same runs as last time: the same answer
+            return _SUMMARY["result"]
+        result = {"runs": sum(1 for e in fresh.values() if e["tiles"][str(ZOOMS[0])])}
+        for z in ZOOMS:
+            visited = set()
+            for entry in fresh.values():
+                visited.update(entry["tiles"][str(z)])
+            n, x, y = max_square(visited, z)
+            result[str(z)] = {"tiles": sorted(visited), "square": {"n": n, "x": x, "y": y}}
+        _SUMMARY.update(keys=keys, result=result)
+        return result
 
 
 def files_in_tile(z, key):
     """The run files ("folder/name.fit") whose tracks pass through one tile, from the cache."""
-    cache = json.loads(CACHE_FILE.read_text()) if CACHE_FILE.exists() else {}
+    cache = _TILES.loaded()
+    if cache is None:
+        cache = json.loads(CACHE_FILE.read_text()) if CACHE_FILE.exists() else {}
     found = set()
     for name, entry in cache.items():
         tiles = entry["tiles"].get(str(z), [])
