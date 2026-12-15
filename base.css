@@ -39,6 +39,9 @@
 [data-theme="riso-zine"] { --display-weight: 400; --highlight-text: var(--accent); --tile: var(--accent);
   --tile-square: var(--highlight); --cross: var(--highlight); --cross-text: #b3127a; --heat-1: #ff48b0; --heat-2: #ffe800; }
 [data-theme="arcade"] { color-scheme: dark; --cross: var(--cat-3); }
+[data-theme="headlamp"] { color-scheme: dark; --display-weight: 400; --link: var(--accent); --highlight-text: var(--ink);
+  --tile: var(--cat-4); --tile-square: var(--accent); --cross: #55607a; --cross-text: #a3a9b8;
+  --heat-1: #3d6fb5; --heat-2: #d6e8ff; --ink-faint: #6b7385; }
 [data-theme="sunrise"] { --link: #b8361d; --highlight-text: #8a5a00; --good-text: #186b47; --warn-text: #b8361d;
   --cross: var(--cat-1); --cross-text: #b8361d; --heat-1: #ff5a3c; --heat-2: #ffc83d; }
 
@@ -105,6 +108,99 @@ html:not([data-theme="trailhead"]) .topo { display: none; }  /* the contour line
 [data-theme="sunrise"] .marker[href="/shoes"] { background: var(--cat-3); }
 [data-theme="sunrise"] .marker[href="/wellness"] { background: var(--cat-4); }
 [data-theme="sunrise"] .marker[href="/"] { background: var(--surface); }
+/* Headlamp: page buttons are quiet text; the "beam" (a 2px accent rule) marks only what is current */
+[data-theme="headlamp"] .markers { gap: 4px; }
+[data-theme="headlamp"] .marker { background: none; border: 0; border-radius: 6px; padding: 8px 12px; color: var(--ink-muted);
+  font-weight: 400; transition: color .15s cubic-bezier(.22, 1, .36, 1), background-color .15s cubic-bezier(.22, 1, .36, 1); }
+[data-theme="headlamp"] .marker:hover { color: var(--ink); background: var(--surface-2); }
+[data-theme="headlamp"] .marker i { display: none; }
+[data-theme="headlamp"] .theme-pick summary svg circle { fill: var(--ground); }
+[data-theme="headlamp"] .eyebrow { font-family: var(--font-label); font-size: 13px; letter-spacing: 0; text-transform: none;
+  font-weight: 400; color: var(--ink-muted); }
+html[data-theme="headlamp"] :is(h1, h2, h3, h4, .shoe-name) { font-family: var(--font-body); font-weight: 500; letter-spacing: -.01em; }
+[data-theme="headlamp"] h1 { font-size: 28px; }
+[data-theme="headlamp"] section > h2 { font-size: 20px; line-height: 1.3; }
+[data-theme="headlamp"] h3 { font-size: 15px; }
+[data-theme="headlamp"] button { border-radius: 6px; font-weight: 400; transition: color .15s cubic-bezier(.22, 1, .36, 1),
+  background-color .15s cubic-bezier(.22, 1, .36, 1), border-color .15s cubic-bezier(.22, 1, .36, 1); }
+[data-theme="headlamp"] button:active { transform: scale(.98); }
+[data-theme="headlamp"] button.primary { background: var(--ink); color: var(--ground); border-color: var(--ink); font-weight: 500; }
+[data-theme="headlamp"] :is(.filters button, button[aria-pressed]) { background: none; border: 0; border-radius: 0; padding: 8px 2px;
+  color: var(--ink-muted); box-shadow: inset 0 -1px 0 transparent; }
+[data-theme="headlamp"] .filters { gap: 16px; }
+[data-theme="headlamp"] :is(.filters button, button[aria-pressed]):hover { color: var(--ink); }
+[data-theme="headlamp"] :is(.filters button[aria-pressed="true"], button[aria-pressed="true"]) {
+  background: none; color: var(--ink); font-weight: 400; box-shadow: inset 0 -2px 0 var(--accent); }
+[data-theme="headlamp"] .theme-menu button { padding: 8px 10px; border-radius: 8px; box-shadow: none; color: var(--ink); }
+[data-theme="headlamp"] .theme-menu button[aria-pressed="true"] { background: var(--surface-2); font-weight: 500; box-shadow: none; }
+[data-theme="headlamp"] :is(select, input) { border-radius: 6px; }
+[data-theme="headlamp"] .tooltip { border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
+[data-theme="headlamp"] .tooltip .v { font-weight: 400; }
+[data-theme="headlamp"] .chart text { font-family: var(--font-label); font-size: 11px; }
+[data-theme="headlamp"] .chart .grid { stroke: var(--line); stroke-opacity: 1; }
+[data-theme="headlamp"] .tile .value, [data-theme="headlamp"] .tile .value small { font-weight: 400; }
+[data-theme="headlamp"] .glyph { display: none; }
+
+/* ---------- Headlamp on every other page: the same ruled ledger as the dashboard (home.css draws that one) ---------- */
+html[data-theme="headlamp"] body:not([data-home]) main {
+  & .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;
+    padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  & .page-head h1 { margin: 0; }
+  & .page-head + .sub { margin-top: 24px; }
+  & .card { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 24px 0 0; margin: 40px 0 0; }
+  & .card h2 { font-size: 20px; margin-bottom: 4px; }
+  & .tiles { gap: 0; margin: 24px 0; padding-top: 16px; border-top: 1px solid var(--line); }
+  & .tile { background: none; border: 0; border-left: 1px solid var(--line); border-radius: 0; padding: 0 16px; }
+  & .tile:first-child { border-left: 0; padding-left: 0; }
+  & .tile .value { font-size: 32px; letter-spacing: -.02em; }
+  & .tile .value small { font-family: var(--font-body); font-size: 14px; letter-spacing: 0; }
+  & .tile .note { font-size: 12px; margin-top: 4px; }
+  /* the shoes page */
+  & .shoe-name { font-size: 18px; }
+  & .miles { font-size: 32px; letter-spacing: -.02em; }
+  & .miles small { font-family: var(--font-body); font-size: 14px; font-weight: 400; letter-spacing: 0; }
+  & .tread { height: 2px; margin-top: 12px; border-radius: 0; background: var(--line); }
+  & .tread i { border-radius: 0; }
+  & .tread i:not([style*="--warn"]) { background: var(--ink-muted) !important; }  /* wear is not "current": no beam */
+  & .actions button, & .edit button { padding: 6px 12px; }
+  /* the explorer's run list and the manual run page */
+  & .tag { border-radius: 4px; vertical-align: 4px; }
+  & #map { border-radius: 12px; }
+  & .note-below, & .note { font-size: 13px; }
+  & > .marker:first-child { margin-left: -12px; }
+}
+@media (max-width: 700px) {
+  html[data-theme="headlamp"] body:not([data-home]) main {
+    & .tile:nth-child(odd) { border-left: 0; padding-left: 0; }
+    & .tiles { row-gap: 16px; }
+  }
+}
+
+/* ---------- Headlamp on a run's page (fit_map.py): the sidebar becomes the ledger, the map stays the moment ---------- */
+html[data-theme="headlamp"] {
+  & body > aside { background: var(--ground); border-right: 1px solid var(--line); padding: 24px; }
+  & aside section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+  & aside h1 { font-size: 24px; line-height: 1.2; }
+  & aside .when { font-family: var(--font-label); }
+  & aside .tiles { gap: 0; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; margin-top: 24px; }
+  & aside .tile { background: none; padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); }
+  & aside .tile:not(:nth-child(3n + 1)) { padding-left: 12px; border-left: 1px solid var(--line); }
+  & aside .tile .value { font-size: 18px; }
+  & aside .tile .value small { font-family: var(--font-body); font-size: 12px; }
+  & aside .seg { background: none; border: 0; padding: 0; gap: 12px; border-radius: 0; }
+  & aside .seg button { padding: 4px 0; border-radius: 0; }
+  & aside #metrics { gap: 12px; }
+  & aside #metrics button { flex: 0 0 auto; padding: 4px 0; }
+  & aside .chart svg text { font-family: var(--font-label); font-size: 10px; }
+  & aside .chart-head .name { font-weight: 500; }
+  & aside .tip, & .tip { border-radius: 8px; }
+  & aside table { font-family: var(--font-label); font-size: 12px; }
+  & aside th { font-family: var(--font-body); }
+  & aside .shoe-picker select { border-radius: 6px; }
+}
+@media (max-width: 760px) {
+  html[data-theme="headlamp"] body > aside { border-right: 0; border-top: 1px solid var(--line); padding: 16px; }
+}
 
 /* ---------- theme picker ---------- */
 .theme-pick { position: relative; margin: 0; }
@@ -180,7 +276,7 @@ select, input {
 #map .leaflet-bar a, #map .leaflet-control-layers { background-color: var(--surface); color: var(--ink); border-color: var(--line); }
 #map .leaflet-bar a:hover { background-color: var(--surface-2); }
 #map .leaflet-bar a.leaflet-disabled { color: var(--ink-muted); }
-:is([data-theme="graphite"], [data-theme="trailhead"], [data-theme="arcade"]) #map .leaflet-control-layers-toggle {
+:is([data-theme="graphite"], [data-theme="trailhead"], [data-theme="arcade"], [data-theme="headlamp"]) #map .leaflet-control-layers-toggle {
   filter: invert(1) hue-rotate(180deg); }
 #map .leaflet-control-layers-list { color: var(--ink); }
 #map .leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--ink-muted); }

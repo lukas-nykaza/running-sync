@@ -383,7 +383,10 @@ function columnChart(svg, opts) {
           ? el("rect", { class: cls, "data-i": i, "pointer-events": "none", x, y: t, width: barW, height: bh, rx: r }, svg)
           : el("path", { class: cls, "data-i": i, "pointer-events": "none", d: topPath(x, t, barW, t + bh, r) }, svg);
         if (look.monthColors) bar.style.fill = `var(${MONTH_FILLS[(opts.colorKey ? opts.colorKey(d) : d.date.getMonth()) % 3]})`;
-        if (inProgress && barW >= 12) {
+        if (inProgress && look.now === "lit") {  // Headlamp: the current bar is the one lit thing in the chart
+          bar.style.fill = "var(--accent)";
+          bar.classList.add("lit");
+        } else if (inProgress && barW >= 12) {
           if (look.now === "dashed") {
             bar.style.fill = "transparent";
             bar.style.stroke = `var(${look.nowStroke || "--bar-best"})`;
@@ -415,7 +418,7 @@ function columnChart(svg, opts) {
       if (opts.capLabels && d.miles > 0) {
         const inside = look.shape === "pill" && bh > 30 && barW >= 24;  // Sunrise writes the value inside the pill
         const cap = el("text", { x: x + barW / 2, y: inside ? t + 19 : t - 6, "text-anchor": "middle", "pointer-events": "none",
-          class: "cap" + (d === peak ? " peak" : "") + (inside ? " inside" : "") }, svg);
+          class: "cap" + (d === peak ? " peak" : "") + (inProgress ? " now" : "") + (inside ? " inside" : "") }, svg);
         cap.textContent = (opts.capFmt || fmtWhole)(d.miles);
       }
     });

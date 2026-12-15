@@ -348,9 +348,12 @@ def heatmap_page():
 
 
 def route_thumbs(query):
-    """JSON {run file: SVG path} for the runs asked for, leaving out any without a route."""
+    """JSON {run file: SVG path} for the runs asked for, leaving out any without a route. size=large draws
+    each one in a 360×240 box with far more points (the Headlamp home screen's last-run route)."""
     known = routes(gps_runs())
-    return json.dumps({f: path for f in query.get("f", [])[:100] if (path := thumbnail(known.get(f, [])))})
+    box = dict(width=360, height=240, pad=12, points=600) if query.get("size") == ["large"] else {}
+    files = query.get("f", [])[:10 if box else 100]
+    return json.dumps({f: path for f in files if (path := thumbnail(known.get(f, []), **box))})
 
 
 def tile_runs(query):

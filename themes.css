@@ -31,6 +31,7 @@
   trailhead  Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700; DM Sans:opsz,wght@9..40,400..700
   arcade     Space Grotesk:wght@400..700; Silkscreen
   sunrise    Bricolage Grotesque:opsz,wght@12..96,400..800
+  headlamp   Geist:wght@400;500; Geist Mono:wght@400;500
 */
 
 [data-theme="race-day"] {
@@ -118,6 +119,21 @@
   --font-display: "Bricolage Grotesque", system-ui, sans-serif; --font-body: "Bricolage Grotesque", system-ui, sans-serif; --font-label: var(--font-body);
   --card-radius: 22px; --card-border: 2.5px; --card-shadow: 4px 4px 0 #1f1a17;
   /* every accent here is a FILL only (with --ink text on it): as text on cream they fail contrast. --good/--warn are used as pill fills. */
+}
+
+[data-theme="headlamp"] {
+  --ground: #0b0d14; --surface: #0f121a; --surface-2: #1a1e28; --line: #1f232d;
+  --ink: #eef0f5; --ink-muted: #949bab;
+  --accent: #8fc1ff; --accent-ink: #0b0d14;
+  --highlight: #eef0f5; --highlight-ink: #0b0d14;
+  --bar: #2b313d; --bar-best: #c9ced9;
+  --good: #4cc38a; --warn: #ec6a6e;
+  --cat-1: #8fc1ff; --cat-2: #c9ced9; --cat-3: #4cc38a; --cat-4: #5b7fb0;
+  --font-display: "Geist Mono", ui-monospace, monospace; --font-body: "Geist", system-ui, sans-serif;
+  --font-label: "Geist Mono", ui-monospace, monospace;
+  --card-radius: 12px; --card-border: 1px; --card-shadow: none;
+  /* the 5 a.m. run: blue-black ink, one headlamp beam. The accent marks only what is current (this week,
+     the active range, the last run's route); everything else is a neutral step. Figures are mono. */
 }
 
 /* Shared base — style components once with these */

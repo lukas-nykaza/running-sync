@@ -17,6 +17,7 @@ const LOOKS = {
   "riso-zine": { radius: 0, now: "dashed", nowStroke: "--bar", offset: true, nowLabel: "Now" },
   arcade: { shape: "blocks", mark: "crown", nowLabel: "NOW" },
   sunrise: { shape: "pill", now: "hatch", hatch: "--highlight", monthColors: true, mark: "star", nowLabel: "now!" },
+  headlamp: { radius: 2, now: "lit", flag: true, flagText: "best", nowLabel: "Now" },
 };
 function chartLook() {
   return { axis: false, avg: false, now: "hatch", flag: false, radius: 10, nowLabel: "This wk", ...LOOKS[themeId()] };
@@ -451,9 +452,90 @@ HOMES.sunrise = S => {
   return [runs, H("div", "", sectionHead("Shoe closet"), H("div", "s-closet", ...closet))];
 };
 
+// ---------- Headlamp: the 5 a.m. run, one beam of light ----------
+// No cards: a ruled ledger on one ground. The accent lights only what is current: this week, the active
+// range, and the last run's route, drawn large from its GPS track.
+const BIG_ROUTES = new Map();  // run file -> large SVG path ("" for none), kept across re-renders
+async function bigRoute(runs) {
+  const missing = runs.filter(r => !BIG_ROUTES.has(r.file)).map(r => r.file);
+  if (missing.length) {
+    const query = missing.map(f => `f=${encodeURIComponent(f)}`).join("&");
+    const found = await fetch(`/api/route-thumbs?size=large&${query}`).then(res => res.json()).catch(() => null);
+    if (!found) return null;
+    for (const f of missing) BIG_ROUTES.set(f, found[f] || "");
+  }
+  return runs.find(r => BIG_ROUTES.get(r.file)) || null;
+}
+function drawRoute(figure, r, newest) {
+  const d = BIG_ROUTES.get(r.file), n = d.match(/-?\d+(\.\d+)?/g).map(Number);
+  const map = A("h-map", runHref(r), svg("0 0 360 240", "", `<path class="road" d="${d}"/><path class="line" d="${d}"/>` +
+    `<circle class="start" cx="${n[0]}" cy="${n[1]}" r="4"/><circle class="end" cx="${n[n.length - 2]}" cy="${n[n.length - 1]}" r="4"/>`));
+  map.setAttribute("aria-label", `Map of the run on ${monthDay(r.day)}`);
+  const p = paceOf(r), split = (label, value) => H("div", "", H("dt", "", label), H("dd", "", value));
+  figure.replaceChildren(map, H("figcaption", "",
+    H("div", "h-cap", H("b", "", r === newest ? "Last run" : "Latest route"), H("span", "", `${weekday(r.day)}, ${monthDay(r.day)} · ${clockOf(r)}`)),
+    H("dl", "h-splits", split("Distance", `${fmtMiles(r.miles)} mi`), split("Pace", p ? `${paceText(p)} /mi` : "–"),
+      split("Time", fmtDuration(r.seconds)))));
+}
+HOMES.headlamp = S => {
+  const t = S.today;
+  brand(H("div", "eyebrow", `${weekday(t)}, ${monthDay(t)} · week ${isoWeek(t)}${placeText()}`), H("h1", "", "Running"));
+  navLabels();
+
+  const end = addDays(S.now.date, 6), share = S.avg ? S.now.miles / S.avg : 0;
+  const beam = H("div", "h-beam", H("i"));
+  beam.firstChild.style.width = `${Math.min(100, share * 100)}%`;
+  const stat = (label, value, note) => H("div", "", H("dt", "", label), H("dd", "", value), note ? H("small", "", note) : null);
+  const now = H("div", "h-now",
+    H("div", "h-label", "This week", H("span", "", `${monthDay(S.now.date)} – ${monthDay(end)}`)),
+    num(fmtMiles(S.now.miles), "mi", "h-big"), beam,
+    H("div", "h-note", `${plural(S.now.runs, "run")} · ${Math.round(share * 100)}% of your 4-week average`),
+    H("dl", "h-stats",
+      stat("4-week average", `${fmtMiles(S.avg)} mi`, "the 4 weeks before"),
+      stat("Best week", `${fmtMiles(S.best.miles)} mi`, bestWeekNote(S)),
+      stat(`${S.year.date.getFullYear()} so far`, `${fmtWhole(S.year.miles)} mi`, yearLine(S)),
+      stat("Lifetime", `${fmtWhole(S.lifetime)} mi`, plural(RUNS.length, "run"))));
+  const figure = H("figure", "h-route");
+  const routed = recent(12).filter(r => !r.manual && !r.cross).slice(0, 10);
+  bigRoute(routed).then(r => r ? drawRoute(figure, r, NEWEST[0]) : figure.remove());
+  document.getElementById("hero").replaceChildren(now, figure);
+  weekText("Miles per week", `${S.range} · ${fmtWhole(S.total)} mi over ${plural(S.totalRuns, "run")}`);
+
+  const rows = recent(10);
+  setTimeout(() => loadThumbs(rows));
+  const runs = H("div", "h-block", H("div", "h-head", H("h3", "", "Recent runs"),
+    A("h-link", "#runs", `All ${NEWEST.length.toLocaleString("en-US")}`)),
+    H("div", "h-run h-th", H("span", "", "Date"), H("span", "h-col-route", "Route"), H("span", "", ""),
+      H("span", "", "Distance"), H("span", "", "Pace"), H("span", "h-col-time", "Time")),
+    H("ol", "", ...rows.map(r => {
+      const p = paceOf(r);
+      return H("li", "", A("h-run", runHref(r), H("span", "h-date", `${weekday(r.day)} ${monthDay(r.day)}`),
+        H("span", "h-col-route", routeThumb(r.file)),
+        H("span", "h-meta", runFacts(r, clockOf(r))),
+        H("span", "h-fig", fmtMiles(r.miles), H("small", "", " mi")),
+        H("span", "h-fig", p ? paceText(p) : "–"),
+        H("span", "h-fig h-col-time", fmtDuration(r.seconds))));
+    })));
+  const shoes = H("div", "h-block", H("div", "h-head", H("h3", "", "Shoes"), A("h-link", "/shoes", "Manage")),
+    ...S.shoes.map(s => {
+      const bar = H("i"); bar.style.width = `${Math.min(100, shoeShare(s) * 100)}%`;
+      return H("div", "h-shoe" + (retiring(s) ? " warn" : ""),
+        H("div", "", H("span", "", s.name), H("span", "h-fig", `${fmtMiles(s.miles)} mi`)), H("div", "h-track", bar),
+        H("small", "", retiring(s) ? `${milesLeft(s)} mi left · retire soon` : `${milesLeft(s)} mi left`));
+    }));
+  const side = [shoes];
+  if (S.camp) side.push(H("div", "h-block", H("div", "h-head", H("h3", "", "Recovery"), H("span", "h-meta", nightOf(S.camp))),
+    H("dl", "h-reads", ...readings(S.camp, { in: "in range", high: "high", low: "low",
+      sleepGood: "long", sleepShort: "short" }).map(([v, label, word, tone]) =>
+      H("div", "", H("dt", "", label), H("dd", "", v), word ? H("small", tone, word) : null)))));
+  if (S.explorer) side.push(A("h-block h-explore", "/explorer", H("div", "h-head", H("h3", "", "Explorer"), H("span", "h-link", "Open")),
+    H("dl", "h-reads", stat("Tiles", S.explorer.tiles.toLocaleString("en-US")), stat("Biggest square", `${S.explorer.n}×${S.explorer.n}`))));
+  return [runs, H("div", "home-side", ...side)];
+};
+
 // ---------- render ----------
 const RUNS_TITLE = { paper: "All runs", graphite: "All runs", trailhead: "Every entry", "race-day": "Full results",
-  "riso-zine": "The archive", arcade: "Full match history", sunrise: "Every run" };
+  "riso-zine": "The archive", arcade: "Full match history", sunrise: "Every run", headlamp: "All runs" };
 
 function renderHome() {
   const id = HOMES[themeId()] ? themeId() : "trailhead";

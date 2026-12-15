@@ -25,6 +25,8 @@ THEMES = [
      "#0d0b1f", "#c8ff3d", "#ff4fa3"),
     ("sunrise", "Sunrise", "family=Bricolage+Grotesque:opsz,wght@12..96,400..800",
      "#fff4e4", "#ff5a3c", "#4aa8ff"),
+    ("headlamp", "Headlamp", "family=Geist:wght@400;500&family=Geist+Mono:wght@400;500",
+     "#0b0d14", "#8fc1ff", "#eef0f5"),
 ]
 
 # Runs in <head> before anything paints: sets data-theme, loads only that theme's fonts and sets the
